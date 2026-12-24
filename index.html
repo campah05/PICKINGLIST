@@ -133,6 +133,7 @@
         <button data-tab="performa" onclick="switchTab('performa')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">🏆 Performa Picker</button>
         <button data-tab="upload" onclick="switchTab('upload')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📤 Upload SL</button>
         <button data-tab="admin" onclick="switchTab('admin')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📋 Master DATABASE</button>
+        <button data-tab="accounts" onclick="switchTab('accounts')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">👥 Master Account</button>
       </nav>
     </header>
 
@@ -158,13 +159,11 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2">
+          <div id="userZoneLockBanner" class="hidden flex-wrap items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2">
             <div class="text-[11px] font-bold text-amber-950">
-              🔐 Lock Zona Akun (Hari Ini): <span id="dailyZoneLockStatus" class="font-extrabold text-blue-900">Belum dikunci</span>
+              🔐 Zona & Group Akun: <span id="dailyZoneLockStatus" class="font-extrabold text-blue-900">-</span>
             </div>
-            <button type="button" id="toggleDailyZoneLockBtn" onclick="toggleDailyAccountZoneLock()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold">
-              🔒 Lock Zona Ini
-            </button>
+            <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-[10px] font-extrabold">Diatur di Master Account</span>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -446,6 +445,60 @@
         </div>
       </section>
 
+      <!-- TAB 8: MASTER ACCOUNT -->
+      <section id="tab-accounts" class="tab-section hidden space-y-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">👥 Master Account & Atur Zona / Group User</h2>
+              <p id="masterAccountSubtitle" class="text-[11px] text-slate-500">
+                Memanfaatkan kolom ZONA_DEFAULT & GROUP_DEFAULT di sheet ACCOUNTS serta kunci zona harian.
+              </p>
+            </div>
+            <span id="masterAccountRoleBadge" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 text-[10px] font-extrabold">-</span>
+          </div>
+          <div class="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            Tanggal Proses Aktif: <b id="accountLockDateDisplay" class="text-blue-900">-</b>
+          </div>
+        </div>
+
+        <!-- Khusus Officer: Tambah / Edit Detail Akun -->
+        <form id="officerAccountFormBox" onsubmit="submitAccountDetailForm(event)" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900 uppercase">➕ Tambah / Edit Detail Akun (Khusus Officer)</h3>
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-950 text-[10px] font-extrabold">Officer Only</span>
+          </div>
+          <input type="hidden" id="accFormRowIndex" value="0" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="accFormId" required placeholder="ID Akun (cth: PCK05)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" />
+            <input type="text" id="accFormName" required placeholder="Nama Petugas" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" />
+            <select id="accFormRole" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none">
+              <option value="PICKER">PICKER</option>
+              <option value="COW">COW</option>
+              <option value="COORDINATOR">COORDINATOR</option>
+              <option value="WAREHOUSE_COORDINATOR">WAREHOUSE_COORDINATOR</option>
+              <option value="WAREHOUSE_OFFICER">WAREHOUSE_OFFICER</option>
+              <option value="WAREHOUSE_ADMIN">WAREHOUSE_ADMIN</option>
+            </select>
+            <input type="text" id="accFormPin" required placeholder="PIN (cth: 1234)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold" />
+            <input type="text" id="accFormZonaDef" placeholder="ZONA_DEFAULT (cth: ALL, F, R1, R2)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" />
+            <input type="text" id="accFormGroupDef" placeholder="GROUP_DEFAULT (cth: ALL atau GROUP)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" />
+            <select id="accFormStatus" class="col-span-2 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NONAKTIF">NONAKTIF</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="resetAccountDetailForm()" class="px-4 py-2.5 bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">Reset</button>
+            <button type="submit" class="flex-1 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs rounded-xl">💾 SIMPAN DETAIL AKUN</button>
+          </div>
+        </form>
+
+        <input type="text" id="masterAccountSearch" oninput="renderMasterAccountList()" placeholder="🔍 Cari ID, Nama, Role, Zona, atau Group..." class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold" />
+
+        <div id="masterAccountListContainer" class="space-y-2"></div>
+      </section>
+
     </main>
   </div>
 
@@ -646,12 +699,14 @@
 
     const ROLE_PERMISSIONS = {
       PICKER: ['picking', 'btabk'],
-      WAREHOUSE_OFFICER: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
+      WAREHOUSE_OFFICER: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin', 'accounts'],
       WAREHOUSE_COORDINATOR: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa'],
-      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa']
+      COORDINATOR: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa'],
+      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'accounts'],
+      WAREHOUSE_ADMIN: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin']
     };
 
-    const REPORT_ROLES = ['COW', 'WAREHOUSE_OFFICER', 'WAREHOUSE_COORDINATOR'];
+    const REPORT_ROLES = ['COW', 'WAREHOUSE_OFFICER', 'WAREHOUSE_COORDINATOR', 'COORDINATOR'];
     const BTA_INPUT_ROLES = ['WAREHOUSE_OFFICER', 'COW'];
     const MASTER_DB_ROLES = ['WAREHOUSE_OFFICER'];
 
@@ -718,7 +773,7 @@
     let pickingData = {
       lines: [], groups: [], zones: [], stores: [], pickers: [],
       ohC2Map: {}, performanceLogs: [], containerRecapLogs: [],
-      estimasiServerMap: {}, handoverMap: {},
+      estimasiServerMap: {}, handoverMap: {}, dailyZoneLocks: {},
       slMeta: { uploadDate: '-', ageDays: 0, btaInputOpen: true }
     };
     let adminMasterData = { accounts: [], masterItems: [] };
@@ -1023,74 +1078,85 @@
       localStorage.setItem(STORAGE_KEYS.PROCESS_DATE, val);
       document.getElementById('kontainerDateInput').value = val;
       applyDailyZoneLockState();
+      if (activeTab === 'accounts') renderMasterAccountList();
       activeStoreIndex = 0;
       lastPromptedStoreSignature = '';
       renderPickingView();
       refreshReportPreview();
     }
 
-    function getDailyZoneLockKey() {
-      const accId = (currentUser && currentUser.id) ? String(currentUser.id).toUpperCase() : 'GUEST';
+    function isOfficerUser() {
+      return Boolean(currentUser && currentUser.role === 'WAREHOUSE_OFFICER');
+    }
+
+    function canEditAccountDetails() {
+      return isOfficerUser();
+    }
+
+    function canLockUserDailyZone() {
+      return Boolean(currentUser && (currentUser.role === 'WAREHOUSE_OFFICER' || currentUser.role === 'COW'));
+    }
+
+    function getDailyZoneLockKey(targetUserId) {
+      const accId = String(targetUserId || (currentUser && currentUser.id) || 'GUEST').trim().toUpperCase();
       const procDate = getSelectedProcessDate();
       return `WMS_V235_DAILY_ZONE_LOCK_${accId}_${procDate}`;
     }
 
+    function getLockedZoneForUser(targetUserId) {
+      const uid = String(targetUserId || (currentUser && currentUser.id) || '').trim().toUpperCase();
+      const procDate = getSelectedProcessDate();
+      const serverLocks = (pickingData && pickingData.dailyZoneLocks) || {};
+      const serverZone = String(serverLocks[`${uid}||${procDate}`] || '').trim().toUpperCase();
+      const localZone = (localStorage.getItem(getDailyZoneLockKey(uid)) || '').trim().toUpperCase();
+
+      if (serverZone) {
+        localStorage.setItem(getDailyZoneLockKey(uid), serverZone);
+        return serverZone;
+      }
+      if (localZone) return localZone;
+
+      const accDefaultZone = String((currentUser && currentUser.defaultZone) || '').trim().toUpperCase();
+      if (uid === String((currentUser && currentUser.id) || '').trim().toUpperCase() && accDefaultZone && accDefaultZone !== 'ALL') {
+        return accDefaultZone;
+      }
+      return '';
+    }
+
     function getLockedZoneForToday() {
-      return (localStorage.getItem(getDailyZoneLockKey()) || '').trim();
+      if (!currentUser || !currentUser.id) return '';
+      return getLockedZoneForUser(currentUser.id);
     }
 
     function applyDailyZoneLockState() {
       const znSel = document.getElementById('filterZone');
+      const banner = document.getElementById('userZoneLockBanner');
       const statusEl = document.getElementById('dailyZoneLockStatus');
-      const btnEl = document.getElementById('toggleDailyZoneLockBtn');
-      if (!znSel || !statusEl || !btnEl) return;
+      if (!znSel || !banner || !statusEl) return;
 
-      const lockedZone = getLockedZoneForToday();
       const procDate = formatIdDateSlash(getSelectedProcessDate());
+      const myLockedZone = getLockedZoneForToday();
+      const myDefaultGroup = String((currentUser && currentUser.defaultGroup) || 'ALL').trim().toUpperCase();
 
-      if (lockedZone && [...znSel.options].some(o => o.value === lockedZone)) {
-        znSel.value = lockedZone;
+      if (!isOfficerUser() && myLockedZone && [...znSel.options].some(o => o.value === myLockedZone)) {
+        znSel.value = myLockedZone;
         znSel.disabled = true;
         znSel.classList.add('opacity-80', 'bg-amber-50');
-        statusEl.textContent = `Terkunci di ${lockedZone} (${procDate})`;
-        btnEl.textContent = '🔓 Buka Lock';
-        btnEl.className = 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-extrabold';
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+        statusEl.textContent = `Zona ${myLockedZone} (Terkunci • ${procDate})${myDefaultGroup && myDefaultGroup !== 'ALL' ? ` • Group ${myDefaultGroup}` : ''}`;
       } else {
-        if (lockedZone) localStorage.removeItem(getDailyZoneLockKey());
         znSel.disabled = false;
         znSel.classList.remove('opacity-80', 'bg-amber-50');
-        statusEl.textContent = `Bebas (${procDate})`;
-        btnEl.textContent = '🔒 Lock Zona Ini';
-        btnEl.className = 'px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold';
+        if (myDefaultGroup && myDefaultGroup !== 'ALL') {
+          banner.classList.remove('hidden');
+          banner.classList.add('flex');
+          statusEl.textContent = `Group Default: ${myDefaultGroup} • Zona Bebas (${procDate})`;
+        } else {
+          banner.classList.add('hidden');
+          banner.classList.remove('flex');
+        }
       }
-    }
-
-    function toggleDailyAccountZoneLock() {
-      const znSel = document.getElementById('filterZone');
-      if (!znSel) return;
-      const key = getDailyZoneLockKey();
-      const currentLocked = getLockedZoneForToday();
-
-      if (currentLocked) {
-        localStorage.removeItem(key);
-        applyDailyZoneLockState();
-        renderPickingView();
-        showToast('Lock zona hari ini dibuka');
-        return;
-      }
-
-      const chosenZone = znSel.value;
-      if (!chosenZone || chosenZone === 'ALL') {
-        showToast('Pilih zona spesifik dulu (misalnya F, R1, atau R2) sebelum mengunci.', 'warning');
-        return;
-      }
-
-      localStorage.setItem(key, chosenZone);
-      activeStoreIndex = 0;
-      lastPromptedStoreSignature = '';
-      applyDailyZoneLockState();
-      renderPickingView();
-      showToast(`Zona ${chosenZone} dikunci untuk akun ${currentUser.id} hari ini`);
     }
 
     function getCustomItems() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_ITEMS) || '[]'); } catch (e) { return []; } }
@@ -1209,6 +1275,7 @@
       if (tabName === 'btabk') renderBtaBkList();
       if (tabName === 'performa') renderPerformaView();
       if (tabName === 'admin' && MASTER_DB_ROLES.includes(currentUser.role)) loadAdminMasterData();
+      if (tabName === 'accounts') loadMasterAccountTab();
     }
 
     function refreshAllData() {
@@ -1237,6 +1304,7 @@
           if (activeTab === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
           if (activeTab === 'btabk') renderBtaBkList();
           if (activeTab === 'performa') renderPerformaView();
+          if (activeTab === 'accounts') renderMasterAccountList();
           flushOfflineQueue(false);
         })
         .catch(err => { hideLoading(); showToast('Gagal memuat data: ' + err.message, 'error'); });
@@ -1288,7 +1356,8 @@
       (pickingData.lines || []).forEach(l => { if (l.group) allGroups.add(l.group); });
       const grpSel = document.getElementById('filterGroup');
       const kGrpSel = document.getElementById('kontainerGroupSelect');
-      const prevGrp = grpSel.value || currentUser.defaultGroup || 'ALL';
+      const defGrp = String((currentUser && currentUser.defaultGroup) || '').trim().toUpperCase();
+      const prevGrp = grpSel.value || (defGrp && defGrp !== 'ALL' ? defGrp : 'ALL');
       grpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
       kGrpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
       Array.from(allGroups).sort().forEach(g => {
@@ -1300,7 +1369,8 @@
       const allZones = new Set(pickingData.zones || []);
       (pickingData.lines || []).forEach(l => { if (l.zona) allZones.add(l.zona); });
       const znSel = document.getElementById('filterZone');
-      const prevZn = znSel.value || currentUser.defaultZone || 'ALL';
+      const defZn = String((currentUser && currentUser.defaultZone) || '').trim().toUpperCase();
+      const prevZn = znSel.value || (defZn && defZn !== 'ALL' ? defZn : 'ALL');
       znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
       Array.from(allZones).sort().forEach(z => {
         const opt = document.createElement('option');
@@ -1342,7 +1412,7 @@
 
     function getBaseFilteredLines() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
+      const zn = (!isOfficerUser() && getLockedZoneForToday()) || document.getElementById('filterZone').value;
       return getSlScopedLines().filter(item => {
         if (grp !== 'ALL' && item.group !== grp) return false;
         if (!matchesZone(item.zona, zn)) return false;
@@ -1352,7 +1422,7 @@
 
     function isCurrentGroupZoneLocked() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
+      const zn = (!isOfficerUser() && getLockedZoneForToday()) || document.getElementById('filterZone').value;
       if (grp === 'ALL' || zn === 'ALL') return false;
       const rec = (pickingData.handoverMap || {})[`${grp}|${zn}`];
       return rec && String(rec.catatan || '').toUpperCase().startsWith('SELESAI');
@@ -1440,7 +1510,7 @@
 
     function openCustomItemModal() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
+      const zn = (!isOfficerUser() && getLockedZoneForToday()) || document.getElementById('filterZone').value;
       const selectedSl = getSelectedSlDate();
       const defaultSl = selectedSl === 'ALL' ? (normalizeIsoDate((pickingData.slMeta || {}).uploadDate) || getLocalTodayStr()) : selectedSl;
       ['customPluInput', 'customRakInput', 'customNameInput'].forEach(id => { document.getElementById(id).value = ''; });
@@ -1625,14 +1695,8 @@
           const rkInfo = getRankInfo(l);
           if (!storeMap[key]) {
             storeMap[key] = {
-              key,
-              code: l.storeCode,
-              group: grp,
-              rank: rkInfo.rankLabel,
-              orderNum: rkInfo.orderNum,
-              combinedQtyPick: rkInfo.totalQtyPick,
-              total: 0,
-              done: 0
+              key, code: l.storeCode, group: grp, rank: rkInfo.rankLabel,
+              orderNum: rkInfo.orderNum, combinedQtyPick: rkInfo.totalQtyPick, total: 0, done: 0
             };
           }
           storeMap[key].total++;
@@ -1640,10 +1704,7 @@
         });
 
         const storeList = Object.values(storeMap).sort((a, b) =>
-          (a.orderNum - b.orderNum) ||
-          (b.combinedQtyPick - a.combinedQtyPick) ||
-          a.group.localeCompare(b.group) ||
-          a.code.localeCompare(b.code)
+          (a.orderNum - b.orderNum) || (b.combinedQtyPick - a.combinedQtyPick) || a.group.localeCompare(b.group) || a.code.localeCompare(b.code)
         );
         currentStoreListCache = storeList;
         const storeSel = document.getElementById('activeStoreSelect');
@@ -1988,7 +2049,7 @@
     function openEstimasiMalamModal() {
       const lines = getBaseFilteredLines();
       const grp = document.getElementById('filterGroup').value;
-      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
+      const zn = (!isOfficerUser() && getLockedZoneForToday()) || document.getElementById('filterZone').value;
       document.getElementById('estimasiFilterCaption').textContent = `SL: ${formatIdDateSlash(getSelectedSlDate())} • Group: ${grp} • Zona: ${zn} • CRT = Qty ÷ C2 (OH Kolom I)`;
       const byPlu = {};
       lines.forEach(l => {
@@ -2027,7 +2088,7 @@
     }
 
     function syncEstimasiMalamToServer() {
-      const grp = document.getElementById('filterGroup').value, zn = getLockedZoneForToday() || document.getElementById('filterZone').value, procDate = getSelectedProcessDate();
+      const grp = document.getElementById('filterGroup').value, zn = (!isOfficerUser() && getLockedZoneForToday()) || document.getElementById('filterZone').value, procDate = getSelectedProcessDate();
       const entries = Object.keys(pendingEstimasiChanges).map(key => {
         const meta = (window._estimasiMeta || {})[key] || {};
         return { key, group: grp, zone: zn, plu: meta.plu || key.split('|')[2] || '', name: meta.name || '', isDone: pendingEstimasiChanges[key], processDate: procDate, petugas: `${currentUser.id} - ${currentUser.name}` };
@@ -2665,6 +2726,308 @@
           else { showToast((res && res.message) || 'Gagal simpan item', 'error'); }
         })
         .catch(err => { hideLoading(); showToast('Error: ' + err.message, 'error'); });
+    }
+
+    function getAvailableZoneOptionsForLock() {
+      const base = ['ALL', 'F', 'R1', 'R2', 'R'];
+      const fromData = (pickingData.zones || []).map(z => String(z || '').trim().toUpperCase()).filter(Boolean);
+      const fromLines = (pickingData.lines || []).map(l => String(l.zona || '').trim().toUpperCase()).filter(Boolean);
+      return Array.from(new Set([...base, ...fromData, ...fromLines])).sort();
+    }
+
+    function getAvailableGroupOptionsForLock() {
+      const base = ['ALL'];
+      const fromData = (pickingData.groups || []).map(g => String(g || '').trim().toUpperCase()).filter(Boolean);
+      const fromLines = (pickingData.lines || []).map(l => String(l.group || '').trim().toUpperCase()).filter(Boolean);
+      return Array.from(new Set([...base, ...fromData, ...fromLines])).sort();
+    }
+
+    function loadMasterAccountTab() {
+      if (!currentUser || !canLockUserDailyZone()) {
+        showToast('Tab Master Account hanya untuk Officer dan COW.', 'warning');
+        return;
+      }
+
+      const canEdit = canEditAccountDetails();
+      document.getElementById('officerAccountFormBox').classList.toggle('hidden', !canEdit);
+      document.getElementById('masterAccountRoleBadge').textContent = canEdit
+        ? 'OFFICER: Edit Akun & Atur Zona/Group'
+        : 'COW: Atur Zona/Group Saja (Read-Only Detail)';
+      document.getElementById('masterAccountSubtitle').textContent = canEdit
+        ? 'Anda dapat menambah/mengedit detail akun serta mengatur ZONA_DEFAULT, GROUP_DEFAULT, dan lock zona harian tiap user.'
+        : 'Anda dapat mengatur/membuka zona rak & group user; edit detail akun dikhususkan untuk Officer.';
+      document.getElementById('accountLockDateDisplay').textContent = formatIdDateSlash(getSelectedProcessDate());
+
+      if (canEdit) {
+        showLoading('Memuat Master Account...', 'Membaca sheet ACCOUNTS');
+        callBackend('getAdminMasterData', {}, 'GET')
+          .then(res => {
+            hideLoading();
+            adminMasterData = res || adminMasterData;
+            renderMasterAccountList();
+          })
+          .catch(err => {
+            hideLoading();
+            renderMasterAccountList();
+            showToast('Gagal memuat detail akun: ' + err.message, 'warning');
+          });
+      } else {
+        renderMasterAccountList();
+      }
+    }
+
+    function getCombinedAccountRows() {
+      const detailList = (adminMasterData && adminMasterData.accounts) || [];
+      if (detailList.length > 0) {
+        return detailList.map((acc, idx) => ({
+          rowIndex: acc.rowIndex || (idx + 2),
+          id: String(acc.id || '').trim().toUpperCase(),
+          name: String(acc.name || acc.id || '').trim(),
+          role: String(acc.role || 'PICKER').trim().toUpperCase(),
+          pin: String(acc.pin || '').trim(),
+          zonaDefault: String(acc.zonaDefault || acc.defaultZone || 'ALL').trim().toUpperCase(),
+          groupDefault: String(acc.groupDefault || acc.defaultGroup || 'ALL').trim().toUpperCase(),
+          status: String(acc.status || 'AKTIF').trim().toUpperCase()
+        })).filter(a => a.id);
+      }
+
+      const fallback = [];
+      const seen = new Set();
+      (pickingData.pickers || []).forEach((p, idx) => {
+        const id = String(p.id || '').trim().toUpperCase();
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        fallback.push({
+          rowIndex: idx + 2,
+          id,
+          name: String(p.name || id).trim(),
+          role: String(p.role || 'PICKER').trim().toUpperCase(),
+          pin: '',
+          zonaDefault: String(p.defaultZone || 'ALL').trim().toUpperCase(),
+          groupDefault: String(p.defaultGroup || 'ALL').trim().toUpperCase(),
+          status: String(p.status || 'AKTIF').trim().toUpperCase()
+        });
+      });
+      return fallback;
+    }
+
+    function renderMasterAccountList() {
+      const container = document.getElementById('masterAccountListContainer');
+      if (!container) return;
+
+      document.getElementById('accountLockDateDisplay').textContent = formatIdDateSlash(getSelectedProcessDate());
+      const q = (document.getElementById('masterAccountSearch').value || '').trim().toLowerCase();
+      const canEdit = canEditAccountDetails();
+      const zones = getAvailableZoneOptionsForLock();
+      const groups = getAvailableGroupOptionsForLock();
+      const accounts = getCombinedAccountRows();
+
+      const filtered = accounts.filter(acc => {
+        const lockedZone = getLockedZoneForUser(acc.id);
+        const hay = `${acc.id} ${acc.name} ${acc.role} ${acc.status} ${acc.zonaDefault} ${acc.groupDefault} ${lockedZone}`.toLowerCase();
+        return !q || hay.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Tidak ada akun yang cocok.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(acc => {
+        const lockedZone = getLockedZoneForUser(acc.id);
+        const activeZoneVal = lockedZone || (acc.zonaDefault && acc.zonaDefault !== 'ALL' ? acc.zonaDefault : '');
+        const activeGroupVal = acc.groupDefault || 'ALL';
+        const zoneOptsHtml = zones.map(z => `<option value="${z}" ${activeZoneVal === z ? 'selected' : ''}>${z === 'ALL' ? 'SEMUA ZONA' : 'Zona ' + z}</option>`).join('');
+        const groupOptsHtml = groups.map(g => `<option value="${g}" ${activeGroupVal === g ? 'selected' : ''}>${g === 'ALL' ? 'SEMUA GROUP' : 'Group ' + g}</option>`).join('');
+        const editBtnHtml = canEdit
+          ? `<button type="button" onclick="fillAccountDetailForm('${acc.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold">✏️ Edit Akun</button>`
+          : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-400 text-[10px] font-bold">Detail Terkunci</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold font-mono-code">${acc.id}</span>
+                  <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px] font-extrabold">${acc.role}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${acc.status === 'AKTIF' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${acc.status}</span>
+                </div>
+                <div class="text-xs font-extrabold text-slate-900 mt-1">${acc.name}</div>
+                <div class="text-[10px] text-slate-500 font-semibold mt-0.5">
+                  Default Sheet: Zona <b>${acc.zonaDefault || 'ALL'}</b> • Group <b>${acc.groupDefault || 'ALL'}</b>
+                </div>
+              </div>
+              ${editBtnHtml}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[11px] font-bold ${lockedZone ? 'text-amber-800' : 'text-slate-500'}">
+                Zona Hari Ini: <span>${lockedZone ? `🔒 Terkunci di ${lockedZone}` : `Ikut Default (${acc.zonaDefault || 'ALL'})`}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select id="accRowGroupSel_${acc.id}" class="px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-extrabold text-slate-800 outline-none">
+                  ${groupOptsHtml}
+                </select>
+                <select id="accRowZoneSel_${acc.id}" class="px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-extrabold text-slate-800 outline-none">
+                  ${zoneOptsHtml}
+                </select>
+                <button type="button" onclick="lockAccountZoneFromRow('${acc.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold">
+                  🔒 Simpan Zona/Group
+                </button>
+                <button type="button" onclick="unlockAccountZoneFromRow('${acc.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-extrabold">
+                  🔓 Reset
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function lockAccountZoneFromRow(userId) {
+      if (!canLockUserDailyZone()) {
+        showToast('Hanya Officer dan COW yang dapat mengatur zona/group user.', 'warning');
+        return;
+      }
+      const zSel = document.getElementById(`accRowZoneSel_${userId}`);
+      const gSel = document.getElementById(`accRowGroupSel_${userId}`);
+      const chosenZone = zSel ? String(zSel.value || '').trim().toUpperCase() : '';
+      const chosenGroup = gSel ? String(gSel.value || 'ALL').trim().toUpperCase() : 'ALL';
+      const procDate = getSelectedProcessDate();
+      const acc = getCombinedAccountRows().find(a => a.id === userId);
+
+      if (!chosenZone) {
+        showToast(`Pilih zona terlebih dahulu untuk ${userId}.`, 'warning');
+        return;
+      }
+
+      pickingData.dailyZoneLocks = pickingData.dailyZoneLocks || {};
+      if (chosenZone === 'ALL') {
+        delete pickingData.dailyZoneLocks[`${userId}||${procDate}`];
+        localStorage.removeItem(getDailyZoneLockKey(userId));
+      } else {
+        pickingData.dailyZoneLocks[`${userId}||${procDate}`] = chosenZone;
+        localStorage.setItem(getDailyZoneLockKey(userId), chosenZone);
+      }
+
+      if (acc) {
+        acc.zonaDefault = chosenZone;
+        acc.groupDefault = chosenGroup;
+      }
+      renderMasterAccountList();
+
+      callBackend('saveUserDailyZoneLock', {
+        payload: {
+          userId,
+          rowIndex: acc ? acc.rowIndex : 0,
+          processDate: procDate,
+          zone: chosenZone,
+          group: chosenGroup,
+          lockedBy: `${currentUser.id} - ${currentUser.name}`
+        }
+      }, 'POST')
+        .then(res => {
+          if (res && res.success) {
+            showToast(`Zona ${chosenZone} & Group ${chosenGroup} disimpan untuk ${userId}`);
+          }
+        })
+        .catch(() => {});
+    }
+
+    function unlockAccountZoneFromRow(userId) {
+      if (!canLockUserDailyZone()) {
+        showToast('Hanya Officer dan COW yang dapat membuka lock zona/group user.', 'warning');
+        return;
+      }
+      const procDate = getSelectedProcessDate();
+      const acc = getCombinedAccountRows().find(a => a.id === userId);
+      if (pickingData.dailyZoneLocks) {
+        delete pickingData.dailyZoneLocks[`${userId}||${procDate}`];
+      }
+      localStorage.removeItem(getDailyZoneLockKey(userId));
+      if (acc) {
+        acc.zonaDefault = 'ALL';
+        acc.groupDefault = 'ALL';
+      }
+      renderMasterAccountList();
+
+      callBackend('clearUserDailyZoneLock', {
+        payload: {
+          userId,
+          rowIndex: acc ? acc.rowIndex : 0,
+          processDate: procDate,
+          lockedBy: `${currentUser.id} - ${currentUser.name}`
+        }
+      }, 'POST')
+        .then(res => {
+          if (res && res.success) {
+            showToast(`Kunci & default zona/group ${userId} direset ke ALL`);
+          }
+        })
+        .catch(() => {});
+    }
+
+    function fillAccountDetailForm(userId) {
+      if (!canEditAccountDetails()) {
+        showToast('Edit detail akun hanya untuk Officer.', 'warning');
+        return;
+      }
+      const acc = getCombinedAccountRows().find(a => a.id === userId);
+      if (!acc) return;
+      document.getElementById('accFormRowIndex').value = acc.rowIndex || 0;
+      document.getElementById('accFormId').value = acc.id;
+      document.getElementById('accFormName').value = acc.name;
+      document.getElementById('accFormRole').value = acc.role;
+      document.getElementById('accFormPin').value = acc.pin;
+      document.getElementById('accFormZonaDef').value = acc.zonaDefault || 'ALL';
+      document.getElementById('accFormGroupDef').value = acc.groupDefault || 'ALL';
+      document.getElementById('accFormStatus').value = acc.status || 'AKTIF';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetAccountDetailForm() {
+      document.getElementById('accFormRowIndex').value = '0';
+      document.getElementById('accFormId').value = '';
+      document.getElementById('accFormName').value = '';
+      document.getElementById('accFormRole').value = 'PICKER';
+      document.getElementById('accFormPin').value = '';
+      document.getElementById('accFormZonaDef').value = 'ALL';
+      document.getElementById('accFormGroupDef').value = 'ALL';
+      document.getElementById('accFormStatus').value = 'AKTIF';
+    }
+
+    function submitAccountDetailForm(e) {
+      e.preventDefault();
+      if (!canEditAccountDetails()) {
+        showToast('Hanya Officer yang boleh menambah/mengedit detail akun.', 'error');
+        return;
+      }
+      const payload = {
+        rowIndex: Number(document.getElementById('accFormRowIndex').value) || 0,
+        id: document.getElementById('accFormId').value.trim().toUpperCase(),
+        name: document.getElementById('accFormName').value.trim().toUpperCase(),
+        role: document.getElementById('accFormRole').value,
+        pin: document.getElementById('accFormPin').value.trim(),
+        zonaDefault: (document.getElementById('accFormZonaDef').value || 'ALL').trim().toUpperCase(),
+        groupDefault: (document.getElementById('accFormGroupDef').value || 'ALL').trim().toUpperCase(),
+        status: document.getElementById('accFormStatus').value
+      };
+
+      showLoading('Menyimpan Akun...', payload.id);
+      callBackend('upsertAccountMaster', { account: payload }, 'POST')
+        .then(res => {
+          hideLoading();
+          if (res && res.success) {
+            showToast(`Akun ${payload.id} tersimpan`);
+            resetAccountDetailForm();
+            loadMasterAccountTab();
+          } else {
+            showToast((res && res.message) || 'Gagal menyimpan akun', 'error');
+          }
+        })
+        .catch(err => {
+          hideLoading();
+          showToast('Error: ' + err.message, 'error');
+        });
     }
   </script>
   <script>
