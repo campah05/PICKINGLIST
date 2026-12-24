@@ -158,6 +158,15 @@
             </div>
           </div>
 
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-bold text-amber-950">
+              🔐 Lock Zona Akun (Hari Ini): <span id="dailyZoneLockStatus" class="font-extrabold text-blue-900">Belum dikunci</span>
+            </div>
+            <button type="button" id="toggleDailyZoneLockBtn" onclick="toggleDailyAccountZoneLock()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold">
+              🔒 Lock Zona Ini
+            </button>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-[11px] font-semibold text-slate-500">
               Filter SL: <b id="pickingSlDateText" class="text-blue-900">-</b> <span class="text-slate-400">• Qty Pick (Kolom L &gt; 0) • Urut Item: DATABASE (A–D) • Rank Toko: F+R1+R2 per Group</span>
@@ -1013,7 +1022,75 @@
       const val = document.getElementById('pickingProcessDateInput').value || getLocalTodayStr();
       localStorage.setItem(STORAGE_KEYS.PROCESS_DATE, val);
       document.getElementById('kontainerDateInput').value = val;
+      applyDailyZoneLockState();
+      activeStoreIndex = 0;
+      lastPromptedStoreSignature = '';
+      renderPickingView();
       refreshReportPreview();
+    }
+
+    function getDailyZoneLockKey() {
+      const accId = (currentUser && currentUser.id) ? String(currentUser.id).toUpperCase() : 'GUEST';
+      const procDate = getSelectedProcessDate();
+      return `WMS_V235_DAILY_ZONE_LOCK_${accId}_${procDate}`;
+    }
+
+    function getLockedZoneForToday() {
+      return (localStorage.getItem(getDailyZoneLockKey()) || '').trim();
+    }
+
+    function applyDailyZoneLockState() {
+      const znSel = document.getElementById('filterZone');
+      const statusEl = document.getElementById('dailyZoneLockStatus');
+      const btnEl = document.getElementById('toggleDailyZoneLockBtn');
+      if (!znSel || !statusEl || !btnEl) return;
+
+      const lockedZone = getLockedZoneForToday();
+      const procDate = formatIdDateSlash(getSelectedProcessDate());
+
+      if (lockedZone && [...znSel.options].some(o => o.value === lockedZone)) {
+        znSel.value = lockedZone;
+        znSel.disabled = true;
+        znSel.classList.add('opacity-80', 'bg-amber-50');
+        statusEl.textContent = `Terkunci di ${lockedZone} (${procDate})`;
+        btnEl.textContent = '🔓 Buka Lock';
+        btnEl.className = 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-extrabold';
+      } else {
+        if (lockedZone) localStorage.removeItem(getDailyZoneLockKey());
+        znSel.disabled = false;
+        znSel.classList.remove('opacity-80', 'bg-amber-50');
+        statusEl.textContent = `Bebas (${procDate})`;
+        btnEl.textContent = '🔒 Lock Zona Ini';
+        btnEl.className = 'px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold';
+      }
+    }
+
+    function toggleDailyAccountZoneLock() {
+      const znSel = document.getElementById('filterZone');
+      if (!znSel) return;
+      const key = getDailyZoneLockKey();
+      const currentLocked = getLockedZoneForToday();
+
+      if (currentLocked) {
+        localStorage.removeItem(key);
+        applyDailyZoneLockState();
+        renderPickingView();
+        showToast('Lock zona hari ini dibuka');
+        return;
+      }
+
+      const chosenZone = znSel.value;
+      if (!chosenZone || chosenZone === 'ALL') {
+        showToast('Pilih zona spesifik dulu (misalnya F, R1, atau R2) sebelum mengunci.', 'warning');
+        return;
+      }
+
+      localStorage.setItem(key, chosenZone);
+      activeStoreIndex = 0;
+      lastPromptedStoreSignature = '';
+      applyDailyZoneLockState();
+      renderPickingView();
+      showToast(`Zona ${chosenZone} dikunci untuk akun ${currentUser.id} hari ini`);
     }
 
     function getCustomItems() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_ITEMS) || '[]'); } catch (e) { return []; } }
@@ -1231,6 +1308,7 @@
         znSel.appendChild(opt);
       });
       if ([...znSel.options].some(o => o.value === prevZn)) znSel.value = prevZn;
+      applyDailyZoneLockState();
 
       const todayStr = getLocalTodayStr();
       if (!document.getElementById('perfStartDate').value) document.getElementById('perfStartDate').value = todayStr;
@@ -1264,7 +1342,7 @@
 
     function getBaseFilteredLines() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
       return getSlScopedLines().filter(item => {
         if (grp !== 'ALL' && item.group !== grp) return false;
         if (!matchesZone(item.zona, zn)) return false;
@@ -1274,7 +1352,7 @@
 
     function isCurrentGroupZoneLocked() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
       if (grp === 'ALL' || zn === 'ALL') return false;
       const rec = (pickingData.handoverMap || {})[`${grp}|${zn}`];
       return rec && String(rec.catatan || '').toUpperCase().startsWith('SELESAI');
@@ -1362,7 +1440,7 @@
 
     function openCustomItemModal() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
       const selectedSl = getSelectedSlDate();
       const defaultSl = selectedSl === 'ALL' ? (normalizeIsoDate((pickingData.slMeta || {}).uploadDate) || getLocalTodayStr()) : selectedSl;
       ['customPluInput', 'customRakInput', 'customNameInput'].forEach(id => { document.getElementById(id).value = ''; });
@@ -1910,7 +1988,7 @@
     function openEstimasiMalamModal() {
       const lines = getBaseFilteredLines();
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const zn = getLockedZoneForToday() || document.getElementById('filterZone').value;
       document.getElementById('estimasiFilterCaption').textContent = `SL: ${formatIdDateSlash(getSelectedSlDate())} • Group: ${grp} • Zona: ${zn} • CRT = Qty ÷ C2 (OH Kolom I)`;
       const byPlu = {};
       lines.forEach(l => {
@@ -1949,7 +2027,7 @@
     }
 
     function syncEstimasiMalamToServer() {
-      const grp = document.getElementById('filterGroup').value, zn = document.getElementById('filterZone').value, procDate = getSelectedProcessDate();
+      const grp = document.getElementById('filterGroup').value, zn = getLockedZoneForToday() || document.getElementById('filterZone').value, procDate = getSelectedProcessDate();
       const entries = Object.keys(pendingEstimasiChanges).map(key => {
         const meta = (window._estimasiMeta || {})[key] || {};
         return { key, group: grp, zone: zn, plu: meta.plu || key.split('|')[2] || '', name: meta.name || '', isDone: pendingEstimasiChanges[key], processDate: procDate, petugas: `${currentUser.id} - ${currentUser.name}` };
