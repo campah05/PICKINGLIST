@@ -776,6 +776,7 @@
       estimasiServerMap: {}, handoverMap: {}, dailyZoneLocks: {},
       slMeta: { uploadDate: '-', ageDays: 0, btaInputOpen: true }
     };
+    let loadedSecondaryTabs = {};
     let adminMasterData = { accounts: [], masterItems: [] };
     let activeTab = 'picking';
     let activeStoreIndex = 0;
@@ -1189,7 +1190,6 @@
       showLoading('Memuat Daftar Akun...', 'Membaca sheet ACCOUNTS via API');
       callBackend('getActiveAccountList', {}, 'GET')
         .then(list => {
-          hideLoading();
           const sel = document.getElementById('loginAccountSelect');
           sel.innerHTML = '<option value="">-- Pilih Akun Petugas --</option>';
           (list || []).forEach(acc => {
@@ -1199,7 +1199,8 @@
             sel.appendChild(opt);
           });
         })
-        .catch(err => { hideLoading(); showToast('Gagal memuat daftar akun: ' + err.message, 'error'); });
+        .catch(err => showToast('Gagal memuat daftar akun: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function syncLoginIdFromSelect() {
@@ -1216,7 +1217,6 @@
       showLoading('Memverifikasi PIN...', `ID Akun: ${id}`);
       callBackend('authenticateUser', { accountId: id, pin }, 'POST')
         .then(res => {
-          hideLoading();
           if (!res || !res.success) {
             errBox.textContent = (res && res.message) || 'Login gagal.';
             errBox.classList.remove('hidden');
@@ -1226,7 +1226,8 @@
           localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
           enterMainApp();
         })
-        .catch(err => { hideLoading(); errBox.textContent = 'Error server: ' + err.message; errBox.classList.remove('hidden'); });
+        .catch(err => { errBox.textContent = 'Error server: ' + err.message; errBox.classList.remove('hidden'); })
+        .finally(() => hideLoading());
     }
 
     function logoutUser() {
@@ -1258,6 +1259,22 @@
       if (!allowedTabs.includes(activeTab)) switchTab(allowedTabs[0]);
     }
 
+    function ensureSecondaryTabData(tabKey, forceReload = false) {
+      if (!tabKey || !navigator.onLine) return Promise.resolve();
+      if (!forceReload && loadedSecondaryTabs[tabKey]) return Promise.resolve();
+
+      return callBackend('getSecondaryTabData', { tab: tabKey }, 'GET')
+        .then(res => {
+          if (!res || res.success === false) return;
+          if (res.performanceLogs !== undefined) pickingData.performanceLogs = res.performanceLogs;
+          if (res.containerRecapLogs !== undefined) pickingData.containerRecapLogs = res.containerRecapLogs;
+          if (res.estimasiServerMap !== undefined) pickingData.estimasiServerMap = res.estimasiServerMap;
+          if (res.handoverMap !== undefined) pickingData.handoverMap = res.handoverMap;
+          loadedSecondaryTabs[tabKey] = true;
+        })
+        .catch(() => {});
+    }
+
     function switchTab(tabName) {
       const allowedTabs = ROLE_PERMISSIONS[currentUser.role] || ROLE_PERMISSIONS.PICKER;
       if (!allowedTabs.includes(tabName)) { showToast('Akses ditolak untuk role Anda.', 'warning'); return; }
@@ -1270,12 +1287,26 @@
         btn.className = 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ' +
           (isCurrent ? 'bg-blue-600 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700');
       });
-      if (tabName === 'monitoring') renderMonitoringView();
-      if (tabName === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
-      if (tabName === 'btabk') renderBtaBkList();
-      if (tabName === 'performa') renderPerformaView();
-      if (tabName === 'admin' && MASTER_DB_ROLES.includes(currentUser.role)) loadAdminMasterData();
-      if (tabName === 'accounts') loadMasterAccountTab();
+
+      if (tabName === 'monitoring') {
+        renderMonitoringView();
+        ensureSecondaryTabData('monitoring').then(() => { if (activeTab === 'monitoring') renderMonitoringView(); });
+      } else if (tabName === 'kontainer') {
+        renderKontainerForm();
+        refreshReportPreview();
+        ensureSecondaryTabData('kontainer').then(() => {
+          if (activeTab === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
+        });
+      } else if (tabName === 'btabk') {
+        renderBtaBkList();
+      } else if (tabName === 'performa') {
+        renderPerformaView();
+        ensureSecondaryTabData('performa').then(() => { if (activeTab === 'performa') renderPerformaView(); });
+      } else if (tabName === 'admin' && MASTER_DB_ROLES.includes(currentUser.role)) {
+        loadAdminMasterData();
+      } else if (tabName === 'accounts') {
+        loadMasterAccountTab();
+      }
     }
 
     function refreshAllData() {
@@ -1290,24 +1321,35 @@
       }
 
       pendingEstimasiChanges = {};
+      loadedSecondaryTabs = {};
       showLoading('Memuat Data Picking...', 'Membaca Kolom L (qty_pick) & urutan DATABASE');
       callBackend('getPickingData', {}, 'GET')
         .then(data => {
-          hideLoading();
-          pickingData = data || pickingData;
+          if (!data || data.success === false) {
+            throw new Error((data && data.message) || 'Respon getPickingData tidak valid');
+          }
+          pickingData = Object.assign({}, pickingData, data);
           pickingData.lines = sanitizeAndFilterLines(pickingData.lines || []);
           mergeCustomItemsIntoLines();
           applyOfflineQueueOverlay();
           populateFilterDropdowns();
           renderPickingView();
-          if (activeTab === 'monitoring') renderMonitoringView();
-          if (activeTab === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
-          if (activeTab === 'btabk') renderBtaBkList();
-          if (activeTab === 'performa') renderPerformaView();
-          if (activeTab === 'accounts') renderMasterAccountList();
+
+          if (activeTab === 'monitoring') {
+            ensureSecondaryTabData('monitoring', true).then(() => renderMonitoringView());
+          } else if (activeTab === 'kontainer') {
+            ensureSecondaryTabData('kontainer', true).then(() => { renderKontainerForm(); refreshReportPreview(); });
+          } else if (activeTab === 'btabk') {
+            renderBtaBkList();
+          } else if (activeTab === 'performa') {
+            ensureSecondaryTabData('performa', true).then(() => renderPerformaView());
+          } else if (activeTab === 'accounts') {
+            renderMasterAccountList();
+          }
           flushOfflineQueue(false);
         })
-        .catch(err => { hideLoading(); showToast('Gagal memuat data: ' + err.message, 'error'); });
+        .catch(err => showToast('Gagal memuat data: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function populateFilterDropdowns() {
@@ -2046,7 +2088,7 @@
         .catch(() => { isSyncingQueue = false; if (showFeedback) showToast('Sinyal kurang stabil, antrean tetap aman.', 'warning'); });
     }
 
-    function openEstimasiMalamModal() {
+    function renderEstimasiMalamItems() {
       const lines = getBaseFilteredLines();
       const grp = document.getElementById('filterGroup').value;
       const zn = (!isOfficerUser() && getLockedZoneForToday()) || document.getElementById('filterZone').value;
@@ -2076,10 +2118,19 @@
                 <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleEstimasiCheck('${key}', '${it.plu}', '${String(it.name || '').replace(/'/g, '')}', this.checked)" class="w-5 h-5 rounded text-indigo-600 shrink-0" />
               </label>`;
           }).join('');
-      document.getElementById('estimasiMalamModal').classList.remove('hidden');
     }
 
-    function resetPendingEstimasiChanges() { pendingEstimasiChanges = {}; openEstimasiMalamModal(); showToast('Perubahan ceklis lokal direset'); }
+    function openEstimasiMalamModal() {
+      renderEstimasiMalamItems();
+      document.getElementById('estimasiMalamModal').classList.remove('hidden');
+      ensureSecondaryTabData('estimasi').then(() => {
+        if (!document.getElementById('estimasiMalamModal').classList.contains('hidden')) {
+          renderEstimasiMalamItems();
+        }
+      });
+    }
+
+    function resetPendingEstimasiChanges() { pendingEstimasiChanges = {}; renderEstimasiMalamItems(); showToast('Perubahan ceklis lokal direset'); }
     function closeEstimasiMalamModal() { document.getElementById('estimasiMalamModal').classList.add('hidden'); }
     function toggleEstimasiCheck(key, plu, name, checked) {
       pendingEstimasiChanges[key] = checked;
@@ -2097,14 +2148,14 @@
       showLoading('Menyimpan Estimasi Malam...', 'Sinkronisasi ke ESTIMASI_MALAM_LOG');
       callBackend('saveEstimasiStatusUpdates', { entries }, 'POST')
         .then(res => {
-          hideLoading();
           if (res && res.success) {
             entries.forEach(e => { pickingData.estimasiServerMap[e.key] = e.isDone; });
             pendingEstimasiChanges = {}; closeEstimasiMalamModal();
             showToast(`Estimasi Malam tersimpan (${res.count} item)`);
           }
         })
-        .catch(err => { hideLoading(); showToast('Gagal simpan Estimasi: ' + err.message, 'error'); });
+        .catch(err => showToast('Gagal simpan Estimasi: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function openBoxRecapModal() {
@@ -2195,14 +2246,14 @@
       showLoading('Memperbarui Serah Terima...', `${group} - Zona ${zone}`);
       callBackend('saveGroupZoneHandover', { payload }, 'POST')
         .then(res => {
-          hideLoading();
           if (res && res.success) {
             pickingData.handoverMap[res.key] = res.record;
             renderMonitoringView();
             showToast(currentlyLocked ? 'Kunci dibuka kembali' : 'Group & Zona berhasil dikunci');
           }
         })
-        .catch(err => { hideLoading(); showToast('Gagal: ' + err.message, 'error'); });
+        .catch(err => showToast('Gagal: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function getKontainerFilteredLines() {
@@ -2305,7 +2356,6 @@
       showLoading('Menyimpan Rekap Kontainer...', `${storeRecaps.length} toko ke REKAP_END_PROSES`);
       callBackend('saveEndProsesRecap', { payload }, 'POST')
         .then(res => {
-          hideLoading();
           if (res && res.success) {
             storeRecaps.forEach(s => {
               pickingData.containerRecapLogs.push({
@@ -2318,7 +2368,8 @@
             showToast(`Rekap ${res.count} toko tersimpan (${res.timestamp})`);
           }
         })
-        .catch(err => { hideLoading(); showToast('Gagal menyimpan: ' + err.message, 'error'); });
+        .catch(err => showToast('Gagal menyimpan: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function resolveGroupPickersSplit(groupName, selectedSl) {
@@ -2554,7 +2605,6 @@
       showLoading('Rekap Performa Picker...', 'Menghitung ulang PERFORMA_PICKER dari RECORD_PICKING');
       callBackend('syncPerformaPickerManual', {}, 'POST')
         .then(res => {
-          hideLoading();
           if (res && res.success) {
             showToast(res.message || 'PERFORMA_PICKER berhasil disinkronkan');
             refreshAllData();
@@ -2562,10 +2612,8 @@
             showToast((res && res.message) || 'Tidak ada data untuk direkap.', 'warning');
           }
         })
-        .catch(err => {
-          hideLoading();
-          showToast('Gagal sync performa: ' + err.message, 'error');
-        });
+        .catch(err => showToast('Gagal sync performa: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function renderPerformaView() {
@@ -2627,7 +2675,6 @@
       showLoading('Menyimpan Tanggal SL...', val);
       callBackend('updateSlDateConfig', { newDateIso: val }, 'POST')
         .then(res => {
-          hideLoading();
           if (res && res.success) {
             const newSl = normalizeIsoDate(res.uploadDate) || val;
             pickingData.slMeta.uploadDate = newSl;
@@ -2636,7 +2683,8 @@
             showToast(`Tanggal SL diperbarui ke ${formatIdDateSlash(newSl)}`);
           }
         })
-        .catch(err => { hideLoading(); showToast('Error: ' + err.message, 'error'); });
+        .catch(err => showToast('Error: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function handleSlFileSelected(e) {
@@ -2657,7 +2705,6 @@
       showLoading('Mengunggah SL Baru...', 'Mengganti Kolom A jadi TGL_RECORD & retensi 7 hari');
       callBackend('uploadNewSlData', { payload: parsedUploadPayload }, 'POST')
         .then(res => {
-          hideLoading();
           if (!res || !res.success) { showToast('Gagal upload: ' + ((res && res.message) || 'Unknown error'), 'error'); return; }
           localStorage.setItem(STORAGE_KEYS.SELECTED_SL_DATE, normalizeIsoDate(res.recordDate || chosenSlDate));
           const delInfo = res.deletedExpired ? ` • ${res.deletedExpired} baris >7 hari dihapus` : '';
@@ -2667,15 +2714,18 @@
           refreshAllData();
           switchTab('picking');
         })
-        .catch(err => { hideLoading(); showToast('Error upload: ' + err.message, 'error'); });
+        .catch(err => showToast('Error upload: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function loadAdminMasterData() {
       if (!currentUser || !MASTER_DB_ROLES.includes(currentUser.role)) { showToast('Master DATABASE hanya dapat diakses oleh Officer.', 'warning'); return; }
+      renderAdminDbItems();
       showLoading('Memuat Master DATABASE...', 'Membaca sheet DATABASE');
       callBackend('getAdminMasterData', {}, 'GET')
-        .then(res => { hideLoading(); adminMasterData = res || adminMasterData; renderAdminDbItems(); })
-        .catch(err => { hideLoading(); showToast('Gagal memuat master data: ' + err.message, 'error'); });
+        .then(res => { adminMasterData = Object.assign({}, adminMasterData, res || {}); renderAdminDbItems(); })
+        .catch(err => showToast('Gagal memuat master data: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function renderAdminDbItems() {
@@ -2721,18 +2771,15 @@
       showLoading('Menyimpan ke DATABASE...', payload.plu || payload.kdStore);
       callBackend('upsertDatabaseMasterItem', { item: payload }, 'POST')
         .then(res => {
-          hideLoading();
           if (res && res.success) { showToast('Data DATABASE berhasil diperbarui'); resetDbItemForm(); loadAdminMasterData(); }
           else { showToast((res && res.message) || 'Gagal simpan item', 'error'); }
         })
-        .catch(err => { hideLoading(); showToast('Error: ' + err.message, 'error'); });
+        .catch(err => showToast('Error: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
 
     function getAvailableZoneOptionsForLock() {
-      const base = ['ALL', 'F', 'R1', 'R2', 'R'];
-      const fromData = (pickingData.zones || []).map(z => String(z || '').trim().toUpperCase()).filter(Boolean);
-      const fromLines = (pickingData.lines || []).map(l => String(l.zona || '').trim().toUpperCase()).filter(Boolean);
-      return Array.from(new Set([...base, ...fromData, ...fromLines])).sort();
+      return ['ALL', 'F', 'R1', 'R2', 'R'];
     }
 
     function getAvailableGroupOptionsForLock() {
@@ -2758,21 +2805,17 @@
         : 'Anda dapat mengatur/membuka zona rak & group user; edit detail akun dikhususkan untuk Officer.';
       document.getElementById('accountLockDateDisplay').textContent = formatIdDateSlash(getSelectedProcessDate());
 
-      if (canEdit) {
-        showLoading('Memuat Master Account...', 'Membaca sheet ACCOUNTS');
+      renderMasterAccountList();
+
+      if (canEdit && (!adminMasterData.accounts || adminMasterData.accounts.length === 0)) {
         callBackend('getAdminMasterData', {}, 'GET')
           .then(res => {
-            hideLoading();
-            adminMasterData = res || adminMasterData;
-            renderMasterAccountList();
+            if (res && (res.accounts || res.masterItems)) {
+              adminMasterData = Object.assign({}, adminMasterData, res);
+              renderMasterAccountList();
+            }
           })
-          .catch(err => {
-            hideLoading();
-            renderMasterAccountList();
-            showToast('Gagal memuat detail akun: ' + err.message, 'warning');
-          });
-      } else {
-        renderMasterAccountList();
+          .catch(() => {});
       }
     }
 
@@ -3015,7 +3058,6 @@
       showLoading('Menyimpan Akun...', payload.id);
       callBackend('upsertAccountMaster', { account: payload }, 'POST')
         .then(res => {
-          hideLoading();
           if (res && res.success) {
             showToast(`Akun ${payload.id} tersimpan`);
             resetAccountDetailForm();
@@ -3024,10 +3066,8 @@
             showToast((res && res.message) || 'Gagal menyimpan akun', 'error');
           }
         })
-        .catch(err => {
-          hideLoading();
-          showToast('Error: ' + err.message, 'error');
-        });
+        .catch(err => showToast('Error: ' + err.message, 'error'))
+        .finally(() => hideLoading());
     }
   </script>
   <script>
