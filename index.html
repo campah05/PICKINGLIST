@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Digital Picking List - WMS V23.6 (GitHub)</title>
+  <title>Digital Picking List - WMS V23.5 (GitHub)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -54,7 +54,7 @@
           📦
         </div>
         <h1 class="text-xl font-extrabold tracking-tight">DIGITAL PICKING LIST</h1>
-        <p class="text-xs text-blue-200 mt-1">Sistem Gudang Multi-Role • GitHub UI + Apps Script API (V23.6)</p>
+        <p class="text-xs text-blue-200 mt-1">Sistem Gudang Multi-Role • GitHub UI + Apps Script API (V23.5)</p>
       </div>
 
       <form onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
@@ -133,7 +133,6 @@
         <button data-tab="performa" onclick="switchTab('performa')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">🏆 Performa Picker</button>
         <button data-tab="upload" onclick="switchTab('upload')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📤 Upload SL</button>
         <button data-tab="admin" onclick="switchTab('admin')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📋 Master DATABASE</button>
-        <button data-tab="account" onclick="switchTab('account')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">👤 Account</button>
       </nav>
     </header>
 
@@ -438,93 +437,6 @@
         </div>
       </section>
 
-      <!-- TAB 8: ACCOUNT & LOCK ZONA RAK (OFFICER & COW) -->
-      <section id="tab-account" class="tab-section hidden space-y-3">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-extrabold text-slate-900">👤 Account & Lock Zona Picking Harian</h2>
-              <p id="accountRoleModeDesc" class="text-[11px] text-slate-500">Pilih akun dari sheet ACCOUNTS lalu kunci zona picking (F, R1, R2).</p>
-            </div>
-            <span id="accountRoleBadge" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 text-[10px] font-extrabold uppercase">-</span>
-          </div>
-
-          <!-- Form Lock Zona / Kelola Akun -->
-          <form onsubmit="submitAccountLockOrSave(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-            <input type="hidden" id="accFormRowIndex" value="0" />
-
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Pilih Akun dari Sheet ACCOUNTS (Otomatis)</label>
-              <select id="accTargetSelect" onchange="onAccountDropdownChanged()" class="w-full px-3 py-2.5 bg-white border border-blue-300 rounded-xl text-xs font-extrabold text-slate-900 outline-none">
-                <option value="">-- Memuat Akun dari Sheet ACCOUNTS... --</option>
-              </select>
-            </div>
-
-            <!-- Lock Zona Picking Harian (F, R1, R2) - Bisa dipakai OFFICER & COW -->
-            <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 space-y-1.5">
-              <label class="block text-[10px] font-extrabold text-blue-950 uppercase">🔒 Lock Zona Picking Harian (Klasifikasi: F, R1, R2)</label>
-              <select id="accLockZoneSelect" class="w-full px-3 py-2.5 bg-white border-2 border-blue-500 rounded-xl text-xs font-extrabold text-blue-900 outline-none">
-                <option value="F">F (Freezer)</option>
-                <option value="R1">R1 (Rak 1 / Sosis)</option>
-                <option value="R2">R2 (Rak 2 / Cimory)</option>
-                <option value="ALL">ALL (Semua Zona)</option>
-              </select>
-            </div>
-
-            <!-- Data Users: Editable untuk OFFICER, Terkunci (Disabled) untuk COW -->
-            <div id="accUserFieldsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">ID Akun</label>
-                <input type="text" id="accFormId" required placeholder="Contoh: PCK01" class="acc-user-field w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase outline-none" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nama Petugas</label>
-                <input type="text" id="accFormName" required placeholder="Nama Lengkap" class="acc-user-field w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold outline-none" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Role</label>
-                <select id="accFormRole" class="acc-user-field w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold outline-none">
-                  <option value="PICKER">PICKER</option>
-                  <option value="COW">COW</option>
-                  <option value="WAREHOUSE_OFFICER">WAREHOUSE_OFFICER</option>
-                  <option value="WAREHOUSE_COORDINATOR">WAREHOUSE_COORDINATOR</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">PIN</label>
-                <input type="text" id="accFormPin" placeholder="PIN Angka" class="acc-user-field w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold outline-none" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Group Default</label>
-                <input type="text" id="accFormGroup" value="ALL" class="acc-user-field w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase outline-none" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Status</label>
-                <select id="accFormStatus" class="acc-user-field w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold outline-none">
-                  <option value="AKTIF">AKTIF</option>
-                  <option value="NONAKTIF">NONAKTIF</option>
-                </select>
-              </div>
-            </div>
-
-            <div id="cowLockOnlyNotice" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold">
-              ℹ️ Mode COW: Data user dikunci (tidak bisa diubah). Anda hanya bisa mengunci zona picking (F, R1, R2) akun yang dipilih.
-            </div>
-
-            <div class="flex gap-2 pt-1">
-              <button type="button" id="accNewUserBtn" onclick="resetAccountFormForNew()" class="px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">
-                + Akun Baru
-              </button>
-              <button type="submit" id="accSubmitBtn" class="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs shadow">
-                🔒 SIMPAN LOCK ZONA
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div id="accountListContainer" class="space-y-2"></div>
-      </section>
-
     </main>
   </div>
 
@@ -629,7 +541,7 @@
         <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kode PLU</label><input type="text" id="customPluInput" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono-code" /></div>
         <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kode Rak</label><input type="text" id="customRakInput" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono-code uppercase" /></div>
         <div class="col-span-2"><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nama Item</label><input type="text" id="customNameInput" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" /></div>
-        <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Zona (F / R1 / R2)</label><input type="text" id="customZoneInput" value="R1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" /></div>
+        <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Zona</label><input type="text" id="customZoneInput" value="R1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" /></div>
         <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Group Toko</label><input type="text" id="customGroupInput" value="CUSTOM" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" /></div>
         <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kode Toko</label><input type="text" id="customStoreInput" value="CST01" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase" /></div>
         <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qty Pick (Kolom L)</label><input type="number" id="customQtyInput" min="1" value="12" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-extrabold" /></div>
@@ -725,16 +637,14 @@
 
     const ROLE_PERMISSIONS = {
       PICKER: ['picking', 'btabk'],
-      WAREHOUSE_OFFICER: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin', 'account'],
+      WAREHOUSE_OFFICER: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
       WAREHOUSE_COORDINATOR: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa'],
-      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'account']
+      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa']
     };
 
     const REPORT_ROLES = ['COW', 'WAREHOUSE_OFFICER', 'WAREHOUSE_COORDINATOR'];
     const BTA_INPUT_ROLES = ['WAREHOUSE_OFFICER', 'COW'];
     const MASTER_DB_ROLES = ['WAREHOUSE_OFFICER'];
-    const ACCOUNT_TAB_ROLES = ['WAREHOUSE_OFFICER', 'COW'];
-    const FULL_ACCOUNT_EDIT_ROLES = ['WAREHOUSE_OFFICER'];
 
     const STORAGE_KEYS = {
       API_URL: 'WMS_V235_GH_API_URL',
@@ -803,7 +713,6 @@
       slMeta: { uploadDate: '-', ageDays: 0, btaInputOpen: true }
     };
     let adminMasterData = { accounts: [], masterItems: [] };
-    let accountManagementList = [];
     let activeTab = 'picking';
     let activeStoreIndex = 0;
     let currentStoreListCache = [];
@@ -1223,7 +1132,6 @@
       if (tabName === 'btabk') renderBtaBkList();
       if (tabName === 'performa') renderPerformaView();
       if (tabName === 'admin' && MASTER_DB_ROLES.includes(currentUser.role)) loadAdminMasterData();
-      if (tabName === 'account' && ACCOUNT_TAB_ROLES.includes(currentUser.role)) loadAccountManagementView();
     }
 
     function refreshAllData() {
@@ -1252,7 +1160,6 @@
           if (activeTab === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
           if (activeTab === 'btabk') renderBtaBkList();
           if (activeTab === 'performa') renderPerformaView();
-          if (activeTab === 'account' && ACCOUNT_TAB_ROLES.includes(currentUser.role)) loadAccountManagementView();
           flushOfflineQueue(false);
         })
         .catch(err => { hideLoading(); showToast('Gagal memuat data: ' + err.message, 'error'); });
@@ -1313,23 +1220,17 @@
       });
       if ([...grpSel.options].some(o => o.value === prevGrp)) grpSel.value = prevGrp;
 
+      const allZones = new Set(pickingData.zones || []);
+      (pickingData.lines || []).forEach(l => { if (l.zona) allZones.add(l.zona); });
       const znSel = document.getElementById('filterZone');
-      const userLockedZone = String(currentUser.defaultZone || 'ALL').trim().toUpperCase();
-      const prevZn = (userLockedZone && userLockedZone !== 'ALL') ? userLockedZone : (znSel.value || 'ALL');
-      znSel.innerHTML = '';
-      [
-        { val: 'ALL', label: 'SEMUA ZONA (F, R1, R2)' },
-        { val: 'F', label: 'F (Freezer)' },
-        { val: 'R1', label: 'R1 (Rak 1 / Sosis)' },
-        { val: 'R2', label: 'R2 (Rak 2 / Cimory)' }
-      ].forEach(zOpt => {
+      const prevZn = znSel.value || currentUser.defaultZone || 'ALL';
+      znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
+      Array.from(allZones).sort().forEach(z => {
         const opt = document.createElement('option');
-        opt.value = zOpt.val;
-        opt.textContent = zOpt.label;
-        if (zOpt.val === prevZn) opt.selected = true;
+        opt.value = z; opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z;
         znSel.appendChild(opt);
       });
-      if (!znSel.value) znSel.value = 'ALL';
+      if ([...znSel.options].some(o => o.value === prevZn)) znSel.value = prevZn;
 
       const todayStr = getLocalTodayStr();
       if (!document.getElementById('perfStartDate').value) document.getElementById('perfStartDate').value = todayStr;
@@ -2686,212 +2587,6 @@
           else { showToast((res && res.message) || 'Gagal simpan item', 'error'); }
         })
         .catch(err => { hideLoading(); showToast('Error: ' + err.message, 'error'); });
-    }
-
-    /* TAB 8: ACCOUNT & LOCK ZONA (OFFICER & COW) */
-    function canFullEditAccountFields() {
-      return Boolean(currentUser && FULL_ACCOUNT_EDIT_ROLES.includes(currentUser.role));
-    }
-
-    function applyAccountFormAccessMode() {
-      const fullEdit = canFullEditAccountFields();
-      document.getElementById('accountRoleBadge').textContent = fullEdit ? 'OFFICER (FULL EDIT)' : 'COW (LOCK ZONA ONLY)';
-      document.getElementById('accountRoleModeDesc').textContent = fullEdit
-        ? 'Pilih akun dari dropdown untuk mengunci zona (F, R1, R2) atau tambah/edit data akun.'
-        : 'Data user terkunci untuk COW. Pilih akun dari dropdown lalu kunci zona picking (F, R1, R2).';
-      document.getElementById('cowLockOnlyNotice').classList.toggle('hidden', fullEdit);
-      document.getElementById('accNewUserBtn').classList.toggle('hidden', !fullEdit);
-      document.getElementById('accSubmitBtn').textContent = fullEdit ? '💾 SIMPAN AKUN & LOCK ZONA' : '🔒 SIMPAN LOCK ZONA';
-
-      document.querySelectorAll('.acc-user-field').forEach(el => {
-        el.disabled = !fullEdit;
-        el.classList.toggle('bg-slate-100', !fullEdit);
-        el.classList.toggle('text-slate-500', !fullEdit);
-        el.classList.toggle('bg-white', fullEdit);
-        el.classList.toggle('text-slate-900', fullEdit);
-      });
-    }
-
-    function loadAccountManagementView() {
-      if (!currentUser || !ACCOUNT_TAB_ROLES.includes(currentUser.role)) return;
-      applyAccountFormAccessMode();
-      showLoading('Memuat Data ACCOUNTS...', 'Membaca daftar akun & zona dari sheet ACCOUNTS');
-      callBackend('getAccountsManagementData', {}, 'GET')
-        .then(res => {
-          hideLoading();
-          accountManagementList = (res && res.accounts) || [];
-          populateAccountDropdown();
-          renderAccountCards();
-        })
-        .catch(err => {
-          hideLoading();
-          showToast('Gagal memuat ACCOUNTS: ' + err.message, 'error');
-        });
-    }
-
-    function populateAccountDropdown(selectedId) {
-      const sel = document.getElementById('accTargetSelect');
-      const prevId = selectedId || sel.value || (accountManagementList[0] ? accountManagementList[0].id : '');
-      sel.innerHTML = '';
-      if (accountManagementList.length === 0) {
-        sel.innerHTML = '<option value="">-- Tidak ada akun di sheet ACCOUNTS --</option>';
-        return;
-      }
-      accountManagementList.forEach(acc => {
-        const opt = document.createElement('option');
-        opt.value = acc.id;
-        opt.textContent = `${acc.id} - ${acc.name} (${acc.role}) • Zona: ${acc.defaultZone || 'ALL'}`;
-        if (acc.id === prevId) opt.selected = true;
-        sel.appendChild(opt);
-      });
-      onAccountDropdownChanged();
-    }
-
-    function onAccountDropdownChanged() {
-      const chosenId = document.getElementById('accTargetSelect').value;
-      const acc = accountManagementList.find(a => a.id === chosenId);
-      if (!acc) return;
-      document.getElementById('accFormRowIndex').value = acc.rowIndex || 0;
-      document.getElementById('accFormId').value = acc.id || '';
-      document.getElementById('accFormName').value = acc.name || '';
-      document.getElementById('accFormRole').value = acc.role || 'PICKER';
-      document.getElementById('accFormPin').value = acc.pin || '';
-      document.getElementById('accFormGroup').value = acc.defaultGroup || 'ALL';
-      document.getElementById('accFormStatus').value = acc.status || 'AKTIF';
-
-      const zSel = document.getElementById('accLockZoneSelect');
-      const zVal = ['F', 'R1', 'R2', 'ALL'].includes(acc.defaultZone) ? acc.defaultZone : 'R1';
-      zSel.value = zVal;
-    }
-
-    function resetAccountFormForNew() {
-      if (!canFullEditAccountFields()) return;
-      document.getElementById('accFormRowIndex').value = '0';
-      document.getElementById('accFormId').value = '';
-      document.getElementById('accFormName').value = '';
-      document.getElementById('accFormRole').value = 'PICKER';
-      document.getElementById('accFormPin').value = '';
-      document.getElementById('accFormGroup').value = 'ALL';
-      document.getElementById('accFormStatus').value = 'AKTIF';
-      document.getElementById('accLockZoneSelect').value = 'R1';
-      document.getElementById('accFormId').focus();
-    }
-
-    function submitAccountLockOrSave(e) {
-      e.preventDefault();
-      if (!currentUser || !ACCOUNT_TAB_ROLES.includes(currentUser.role)) {
-        showToast('Akses ditolak.', 'error');
-        return;
-      }
-
-      const fullEdit = canFullEditAccountFields();
-      const targetId = fullEdit
-        ? String(document.getElementById('accFormId').value || '').trim().toUpperCase()
-        : String(document.getElementById('accTargetSelect').value || '').trim().toUpperCase();
-      const zonaLocked = String(document.getElementById('accLockZoneSelect').value || 'ALL').trim().toUpperCase();
-
-      if (!targetId) {
-        showToast('Pilih akun terlebih dahulu.', 'warning');
-        return;
-      }
-
-      if (!fullEdit) {
-        showLoading('Mengunci Zona Picking...', `${targetId} → Zona ${zonaLocked}`);
-        callBackend('updateAccountZoneLock', { accountId: targetId, zona: zonaLocked }, 'POST')
-          .then(res => {
-            hideLoading();
-            if (res && res.success) {
-              if (currentUser.id === targetId) {
-                currentUser.defaultZone = zonaLocked;
-                localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
-                document.getElementById('filterZone').value = zonaLocked;
-                renderPickingView();
-              }
-              showToast(`Zona akun ${targetId} dikunci ke ${zonaLocked}`);
-              loadAccountManagementView();
-            } else {
-              showToast((res && res.message) || 'Gagal mengunci zona.', 'error');
-            }
-          })
-          .catch(err => {
-            hideLoading();
-            showToast('Error: ' + err.message, 'error');
-          });
-        return;
-      }
-
-      const payload = {
-        rowIndex: Number(document.getElementById('accFormRowIndex').value) || 0,
-        id: targetId,
-        name: String(document.getElementById('accFormName').value || '').trim(),
-        role: String(document.getElementById('accFormRole').value || 'PICKER').trim().toUpperCase(),
-        pin: String(document.getElementById('accFormPin').value || '').trim(),
-        defaultZone: zonaLocked,
-        defaultGroup: String(document.getElementById('accFormGroup').value || 'ALL').trim().toUpperCase() || 'ALL',
-        status: String(document.getElementById('accFormStatus').value || 'AKTIF').trim().toUpperCase() || 'AKTIF'
-      };
-
-      showLoading('Menyimpan Akun & Zona...', `${payload.id} • Zona ${payload.defaultZone}`);
-      callBackend('saveAccountMasterRecord', { account: payload }, 'POST')
-        .then(res => {
-          hideLoading();
-          if (res && res.success) {
-            if (currentUser.id === payload.id) {
-              currentUser.name = payload.name;
-              currentUser.role = payload.role;
-              currentUser.defaultZone = payload.defaultZone;
-              currentUser.defaultGroup = payload.defaultGroup;
-              localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
-              document.getElementById('filterZone').value = payload.defaultZone;
-              renderPickingView();
-            }
-            showToast(`Akun ${payload.id} tersimpan (Zona: ${payload.defaultZone})`);
-            loadAccountManagementView();
-          } else {
-            showToast((res && res.message) || 'Gagal menyimpan akun.', 'error');
-          }
-        })
-        .catch(err => {
-          hideLoading();
-          showToast('Error: ' + err.message, 'error');
-        });
-    }
-
-    function renderAccountCards() {
-      const container = document.getElementById('accountListContainer');
-      if (!accountManagementList || accountManagementList.length === 0) {
-        container.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Belum ada data di sheet ACCOUNTS.</div>';
-        return;
-      }
-
-      container.innerHTML = accountManagementList.map(acc => {
-        const zBadge = acc.defaultZone && acc.defaultZone !== 'ALL'
-          ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px] font-extrabold">Zona: ${acc.defaultZone}</span>`
-          : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">Zona: ALL</span>`;
-        const stBadge = acc.status === 'AKTIF'
-          ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">AKTIF</span>`
-          : `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold">${acc.status}</span>`;
-
-        return `
-          <div onclick="selectAccountFromCard('${acc.id}')" class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-2 cursor-pointer hover:border-blue-400 transition">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs font-extrabold text-slate-900">${acc.id} - ${acc.name}</span>
-                <span class="px-2 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">${acc.role}</span>
-                ${zBadge}
-                ${stBadge}
-              </div>
-              <div class="text-[10px] text-slate-500 font-semibold mt-0.5">Group Default: ${acc.defaultGroup || 'ALL'}</div>
-            </div>
-            <span class="text-[11px] font-extrabold text-blue-700 shrink-0">Pilih / Lock</span>
-          </div>`;
-      }).join('');
-    }
-
-    function selectAccountFromCard(accountId) {
-      document.getElementById('accTargetSelect').value = accountId;
-      onAccountDropdownChanged();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   </script>
   <script>
