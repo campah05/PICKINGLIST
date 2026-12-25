@@ -673,11 +673,13 @@
   <script>
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxoQaO_3oAdcuJjbuV01WseDeM4EREua9yd6RAYrydgQ7RP6T-x8BZKsr7z6vS_NSki/exec';
 
-    const ROLE_PERMISSIONS = {
+      const ROLE_PERMISSIONS = {
       PICKER: ['picking', 'btabk'],
       WAREHOUSE_OFFICER: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
       WAREHOUSE_COORDINATOR: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'admin'],
-      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'admin']
+      WAREHOUSE_ADMIN: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
+      ADMIN: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
+      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin']
     };
 
     const REPORT_ROLES = ['COW', 'WAREHOUSE_OFFICER', 'WAREHOUSE_COORDINATOR'];
