@@ -1392,6 +1392,13 @@
         znSel.appendChild(opt);
       });
       if ([...znSel.options].some(o => o.value === prevZn)) znSel.value = prevZn;
+            const enforcedZone = getEnforcedUserZone();
+      if (enforcedZone && [...znSel.options].some(o => o.value === enforcedZone)) {
+        znSel.value = enforcedZone;
+        znSel.disabled = true;
+      } else {
+        znSel.disabled = false;
+      }
 
       const todayStr = getLocalTodayStr();
       if (!document.getElementById('perfStartDate').value) document.getElementById('perfStartDate').value = todayStr;
@@ -1432,6 +1439,11 @@
         return true;
       });
     }
+        function getEnforcedUserZone() {
+      if (!currentUser || currentUser.role !== 'PICKER') return null;
+      const z = String(currentUser.defaultZone || 'ALL').trim().toUpperCase();
+      return z && z !== 'ALL' ? z : null;
+    }
 
     function isCurrentGroupZoneLocked() {
       const grp = document.getElementById('filterGroup').value;
@@ -1441,7 +1453,16 @@
       return rec && String(rec.catatan || '').toUpperCase().startsWith('SELESAI');
     }
 
-    function onFilterChanged() { activeStoreIndex = 0; lastPromptedStoreSignature = ''; renderPickingView(); }
+        function onFilterChanged() {
+      const enforcedZone = getEnforcedUserZone();
+      const znSel = document.getElementById('filterZone');
+      if (enforcedZone && znSel && znSel.value !== enforcedZone) {
+        znSel.value = enforcedZone;
+      }
+      activeStoreIndex = 0;
+      lastPromptedStoreSignature = '';
+      renderPickingView();
+    }
     function onPickingModeChanged() { activeStoreIndex = 0; lastPromptedStoreSignature = ''; renderPickingView(); }
     function clearQuickSearch() { document.getElementById('quickSearchInput').value = ''; renderPickingView(); }
 
@@ -1637,6 +1658,11 @@
       const missed = findFirstMissedBefore(rowIndex, seqIds);
       const item = (pickingData.lines || []).find(l => l.rowIndex === rowIndex);
       if (!item) return;
+            const enforcedZone = getEnforcedUserZone();
+      if (enforcedZone && !matchesZone(item.zona, enforcedZone)) {
+        showToast(`Item ini zona ${item.zona}, sedangkan zona default Anda ${enforcedZone}.`, 'warning');
+        return;
+      }
 
       const qtyPickVal = getEffectiveQtyPick(item);
       if (qtyPickVal <= 0) return;
@@ -1936,6 +1962,11 @@
       }
       const item = (pickingData.lines || []).find(l => l.rowIndex === rowIndex);
       if (!item) return;
+            const enforcedZone = getEnforcedUserZone();
+      if (enforcedZone && !matchesZone(item.zona, enforcedZone)) {
+        showToast(`Item ini zona ${item.zona}, sedangkan zona default Anda ${enforcedZone}.`, 'warning');
+        return;
+      }
       const qPick = getEffectiveQtyPick(item);
       currentEditingLine = item;
       document.getElementById('modalItemBadge').textContent = `PLU: ${item.plu} • RAK: ${item.rak}`;
