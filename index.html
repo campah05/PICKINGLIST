@@ -132,7 +132,7 @@
         <button data-tab="btabk" onclick="switchTab('btabk')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">⚠️ BTA / BK</button>
         <button data-tab="performa" onclick="switchTab('performa')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">🏆 Performa Picker</button>
         <button data-tab="upload" onclick="switchTab('upload')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📤 Upload SL</button>
-        <button data-tab="admin" onclick="switchTab('admin')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📋 Master DATABASE</button>
+        <button data-tab="admin" onclick="switchTab('admin')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📋 Master & Zona</button>
       </nav>
     </header>
 
@@ -410,8 +410,46 @@
         </div>
       </section>
 
-      <!-- TAB 7: MASTER DATABASE -->
+      <!-- TAB 7: MASTER & ZONA DEFAULT -->
       <section id="tab-admin" class="tab-section hidden space-y-3">
+        <!-- PENGATURAN ZONA DEFAULT USER (OFFICER & COW) -->
+        <div id="zonaDefaultPane" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase">🎯 Atur ZONA_DEFAULT User (Sheet ACCOUNTS Kolom E)</h3>
+              <p class="text-[11px] text-slate-500">Pilih user lalu atur zona default (ALL, F, R, R1, R2).</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">Officer & COW</span>
+          </div>
+
+          <form onsubmit="submitDefaultZoneForm(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Pilih Akun User</label>
+              <select id="zonaTargetAccountSelect" onchange="onZonaTargetAccountChanged()" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none">
+                <option value="">-- Memuat Akun --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">ZONA_DEFAULT Baru</label>
+              <select id="zonaDefaultValueSelect" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-extrabold text-blue-900 outline-none">
+                <option value="ALL">ALL (Semua Zona)</option>
+                <option value="F">F (Freezer)</option>
+                <option value="R">R (Gabungan R1 + R2)</option>
+                <option value="R1">R1 (Sosis)</option>
+                <option value="R2">R2 (Cimory)</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2.5 px-3 bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs rounded-xl shadow">
+                💾 SIMPAN ZONA
+              </button>
+            </div>
+          </form>
+
+          <div id="accountZonaList" class="space-y-1.5 pt-1"></div>
+        </div>
+
+        <!-- MASTER DATABASE (KHUSUS OFFICER) -->
         <div id="adminItemsPane" class="space-y-3">
           <form onsubmit="submitDatabaseItemForm(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
             <div class="flex items-center justify-between">
@@ -638,13 +676,14 @@
     const ROLE_PERMISSIONS = {
       PICKER: ['picking', 'btabk'],
       WAREHOUSE_OFFICER: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
-      WAREHOUSE_COORDINATOR: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa'],
-      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa']
+      WAREHOUSE_COORDINATOR: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'admin'],
+      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'admin']
     };
 
     const REPORT_ROLES = ['COW', 'WAREHOUSE_OFFICER', 'WAREHOUSE_COORDINATOR'];
     const BTA_INPUT_ROLES = ['WAREHOUSE_OFFICER', 'COW'];
     const MASTER_DB_ROLES = ['WAREHOUSE_OFFICER'];
+    const ZONA_ADMIN_ROLES = ['WAREHOUSE_OFFICER', 'COW', 'WAREHOUSE_COORDINATOR'];
 
     const STORAGE_KEYS = {
       API_URL: 'WMS_V235_GH_API_URL',
@@ -713,6 +752,7 @@
       slMeta: { uploadDate: '-', ageDays: 0, btaInputOpen: true }
     };
     let adminMasterData = { accounts: [], masterItems: [] };
+    let zonaAccountsCache = [];
     let activeTab = 'picking';
     let activeStoreIndex = 0;
     let currentStoreListCache = [];
@@ -1131,7 +1171,128 @@
       if (tabName === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
       if (tabName === 'btabk') renderBtaBkList();
       if (tabName === 'performa') renderPerformaView();
-      if (tabName === 'admin' && MASTER_DB_ROLES.includes(currentUser.role)) loadAdminMasterData();
+      if (tabName === 'admin') {
+        const canZone = ZONA_ADMIN_ROLES.includes(currentUser.role);
+        const canMasterDb = MASTER_DB_ROLES.includes(currentUser.role);
+        document.getElementById('zonaDefaultPane').classList.toggle('hidden', !canZone);
+        document.getElementById('adminItemsPane').classList.toggle('hidden', !canMasterDb);
+        if (canZone) loadZonaAccountsList();
+        if (canMasterDb) loadAdminMasterData();
+      }
+    }
+
+    function loadZonaAccountsList() {
+      callBackend('getActiveAccountList', {}, 'GET')
+        .then(list => {
+          zonaAccountsCache = Array.isArray(list) ? list : [];
+          populateZonaDefaultAccountOptions();
+          renderAccountZonaList();
+        })
+        .catch(err => showToast('Gagal memuat daftar akun: ' + err.message, 'error'));
+    }
+
+    function populateZonaDefaultAccountOptions() {
+      const sel = document.getElementById('zonaTargetAccountSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">-- Pilih Akun User --</option>';
+      zonaAccountsCache.forEach(acc => {
+        const zDef = String(acc.defaultZone || acc.zonaDefault || 'ALL').toUpperCase();
+        const opt = document.createElement('option');
+        opt.value = acc.id;
+        opt.textContent = `${acc.id} - ${acc.name} (${acc.role}) [Zona: ${zDef}]`;
+        if (acc.id === prev) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      onZonaTargetAccountChanged();
+    }
+
+    function onZonaTargetAccountChanged() {
+      const id = document.getElementById('zonaTargetAccountSelect').value;
+      const acc = zonaAccountsCache.find(a => a.id === id);
+      const zSel = document.getElementById('zonaDefaultValueSelect');
+      if (acc && zSel) {
+        const curZ = String(acc.defaultZone || acc.zonaDefault || 'ALL').toUpperCase();
+        if ([...zSel.options].some(o => o.value === curZ)) zSel.value = curZ;
+      }
+    }
+
+    function selectAccountForZoneEdit(accountId) {
+      const sel = document.getElementById('zonaTargetAccountSelect');
+      if (sel) {
+        sel.value = accountId;
+        onZonaTargetAccountChanged();
+      }
+    }
+
+    function renderAccountZonaList() {
+      const box = document.getElementById('accountZonaList');
+      if (!box) return;
+      if (!zonaAccountsCache.length) {
+        box.innerHTML = '<p class="text-[11px] text-slate-400">Belum ada data akun.</p>';
+        return;
+      }
+      box.innerHTML = zonaAccountsCache.map(acc => {
+        const zDef = String(acc.defaultZone || acc.zonaDefault || 'ALL').toUpperCase();
+        return `
+          <div onclick="selectAccountForZoneEdit('${acc.id}')" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between cursor-pointer hover:border-indigo-400">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900 truncate">${acc.id} - ${acc.name}</div>
+              <div class="text-[10px] text-slate-500 font-semibold">${acc.role} • Status: ${acc.status || 'AKTIF'}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 text-[11px] font-extrabold shrink-0 ml-2">Zona: ${zDef}</span>
+          </div>`;
+      }).join('');
+    }
+
+    function submitDefaultZoneForm(e) {
+      e.preventDefault();
+      if (!currentUser || !ZONA_ADMIN_ROLES.includes(currentUser.role)) {
+        showToast('Hanya Officer atau COW yang dapat mengubah ZONA_DEFAULT.', 'warning');
+        return;
+      }
+      const targetAccountId = document.getElementById('zonaTargetAccountSelect').value;
+      const zonaDefault = document.getElementById('zonaDefaultValueSelect').value;
+      if (!targetAccountId) {
+        showToast('Pilih akun user terlebih dahulu.', 'warning');
+        return;
+      }
+
+      showLoading('Menyimpan ZONA_DEFAULT...', `${targetAccountId} → ${zonaDefault}`);
+      callBackend('updateUserDefaultZone', {
+        payload: {
+          actorRole: currentUser.role,
+          updatedBy: `${currentUser.id} - ${currentUser.name}`,
+          targetAccountId,
+          zonaDefault
+        }
+      }, 'POST')
+        .then(res => {
+          hideLoading();
+          if (res && res.success) {
+            zonaAccountsCache = zonaAccountsCache.map(a =>
+              a.id === targetAccountId ? { ...a, defaultZone: zonaDefault, zonaDefault } : a
+            );
+            if (currentUser.id === targetAccountId) {
+              currentUser.defaultZone = zonaDefault;
+              localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
+              const znSel = document.getElementById('filterZone');
+              if (znSel && [...znSel.options].some(o => o.value === zonaDefault)) {
+                znSel.value = zonaDefault;
+                onFilterChanged();
+              }
+            }
+            populateZonaDefaultAccountOptions();
+            renderAccountZonaList();
+            showToast(`ZONA_DEFAULT ${targetAccountId} diubah ke ${zonaDefault}`);
+          } else {
+            showToast((res && res.message) || 'Gagal menyimpan ZONA_DEFAULT', 'error');
+          }
+        })
+        .catch(err => {
+          hideLoading();
+          showToast('Error: ' + err.message, 'error');
+        });
     }
 
     function refreshAllData() {
@@ -1547,14 +1708,8 @@
           const rkInfo = getRankInfo(l);
           if (!storeMap[key]) {
             storeMap[key] = {
-              key,
-              code: l.storeCode,
-              group: grp,
-              rank: rkInfo.rankLabel,
-              orderNum: rkInfo.orderNum,
-              combinedQtyPick: rkInfo.totalQtyPick,
-              total: 0,
-              done: 0
+              key, code: l.storeCode, group: grp, rank: rkInfo.rankLabel,
+              orderNum: rkInfo.orderNum, combinedQtyPick: rkInfo.totalQtyPick, total: 0, done: 0
             };
           }
           storeMap[key].total++;
@@ -1562,10 +1717,7 @@
         });
 
         const storeList = Object.values(storeMap).sort((a, b) =>
-          (a.orderNum - b.orderNum) ||
-          (b.combinedQtyPick - a.combinedQtyPick) ||
-          a.group.localeCompare(b.group) ||
-          a.code.localeCompare(b.code)
+          (a.orderNum - b.orderNum) || (b.combinedQtyPick - a.combinedQtyPick) || a.group.localeCompare(b.group) || a.code.localeCompare(b.code)
         );
         currentStoreListCache = storeList;
         const storeSel = document.getElementById('activeStoreSelect');
