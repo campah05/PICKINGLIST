@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wms-picking-v1';
+const CACHE_NAME = 'wms-picking-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
