@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Digital Picking List - WMS V23.5 (GitHub)</title>
+  <title>Digital Picking List - WMS V23.6 (GitHub)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -54,7 +54,7 @@
           📦
         </div>
         <h1 class="text-xl font-extrabold tracking-tight">DIGITAL PICKING LIST</h1>
-        <p class="text-xs text-blue-200 mt-1">Sistem Gudang Multi-Role • GitHub UI + Apps Script API (V23.5)</p>
+        <p class="text-xs text-blue-200 mt-1">Sistem Gudang Multi-Role • GitHub UI + Apps Script API (V23.6)</p>
       </div>
 
       <form onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
@@ -127,6 +127,7 @@
 
       <nav id="navTabsBar" class="max-w-4xl mx-auto px-2 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar border-t border-slate-800 pt-2">
         <button data-tab="picking" onclick="switchTab('picking')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-blue-600 text-white">🛒 Picking</button>
+        <button data-tab="estimasi" onclick="switchTab('estimasi')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">🌙 Estimasi Malam</button>
         <button data-tab="monitoring" onclick="switchTab('monitoring')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">📊 Monitoring & Serah Terima</button>
         <button data-tab="kontainer" onclick="switchTab('kontainer')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">🚚 Kontainer & Report</button>
         <button data-tab="btabk" onclick="switchTab('btabk')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-slate-300">⚠️ BTA / BK</button>
@@ -236,6 +237,51 @@
         </div>
 
         <div id="pickingListContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB ESTIMASI MALAM -->
+      <section id="tab-estimasi" class="tab-section hidden space-y-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">🌙 Estimasi Malam (CRT & BOX)</h2>
+              <p id="estimasiTabCaption" class="text-[11px] text-slate-500">CRT = Qty ÷ C2 (Sheet OH Kolom I) • BOX = (Qty ÷ C2) × C1</p>
+            </div>
+            <span id="estimasiTabProgressBadge" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 text-xs font-extrabold">0 / 0 Selesai</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Group Toko</label>
+              <select id="estimasiFilterGroup" onchange="renderEstimasiTabView()" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-800 outline-none">
+                <option value="ALL">SEMUA GROUP</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Zona Rak</label>
+              <select id="estimasiFilterZone" onchange="renderEstimasiTabView()" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-800 outline-none">
+                <option value="ALL">SEMUA ZONA</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Supplier</label>
+              <select id="estimasiFilterSupplier" onchange="renderEstimasiTabView()" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-800 outline-none">
+                <option value="ALL">SEMUA SUPPLIER</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Cari PLU / Item / Rak</label>
+              <input type="text" id="estimasiSearchInput" oninput="renderEstimasiTabView()" placeholder="🔍 PLU, nama, rak..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold outline-none" />
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="resetPendingEstimasiChanges()" class="px-3.5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs rounded-xl">Reset Ceklis</button>
+            <button type="button" onclick="syncEstimasiMalamToServer()" class="flex-1 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs rounded-xl shadow">☁️ SINKRONKAN STATUS KE SHEET</button>
+          </div>
+        </div>
+
+        <div id="estimasiTabListContainer" class="space-y-2"></div>
       </section>
 
       <!-- TAB 2: MONITORING & SERAH TERIMA -->
@@ -673,28 +719,28 @@
   <script>
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxoQaO_3oAdcuJjbuV01WseDeM4EREua9yd6RAYrydgQ7RP6T-x8BZKsr7z6vS_NSki/exec';
 
-      const ROLE_PERMISSIONS = {
-      PICKER: ['picking', 'btabk'],
-      WAREHOUSE_OFFICER: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
-      WAREHOUSE_COORDINATOR: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'admin'],
-      WAREHOUSE_ADMIN: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
-      ADMIN: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
-      COW: ['picking', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin']
+    const ROLE_PERMISSIONS = {
+      PICKER: ['picking', 'estimasi', 'btabk'],
+      WAREHOUSE_OFFICER: ['picking', 'estimasi', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
+      WAREHOUSE_COORDINATOR: ['picking', 'estimasi', 'monitoring', 'kontainer', 'btabk', 'performa', 'admin'],
+      WAREHOUSE_ADMIN: ['picking', 'estimasi', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
+      ADMIN: ['picking', 'estimasi', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin'],
+      COW: ['picking', 'estimasi', 'monitoring', 'kontainer', 'btabk', 'performa', 'upload', 'admin']
     };
 
-    const REPORT_ROLES = ['COW', 'WAREHOUSE_OFFICER', 'WAREHOUSE_COORDINATOR'];
-    const BTA_INPUT_ROLES = ['WAREHOUSE_OFFICER', 'COW'];
-    const MASTER_DB_ROLES = ['WAREHOUSE_OFFICER'];
-    const ZONA_ADMIN_ROLES = ['WAREHOUSE_OFFICER', 'COW', 'WAREHOUSE_COORDINATOR'];
+    const REPORT_ROLES = ['COW', 'WAREHOUSE_OFFICER', 'WAREHOUSE_COORDINATOR', 'WAREHOUSE_ADMIN', 'ADMIN'];
+    const BTA_INPUT_ROLES = ['WAREHOUSE_OFFICER', 'COW', 'WAREHOUSE_ADMIN', 'ADMIN'];
+    const MASTER_DB_ROLES = ['WAREHOUSE_OFFICER', 'WAREHOUSE_ADMIN', 'ADMIN'];
+    const ZONA_ADMIN_ROLES = ['WAREHOUSE_OFFICER', 'COW', 'WAREHOUSE_COORDINATOR', 'WAREHOUSE_ADMIN', 'ADMIN'];
 
     const STORAGE_KEYS = {
-      API_URL: 'WMS_V235_GH_API_URL',
-      USER: 'WMS_V235_CURRENT_USER',
-      OFFLINE_QUEUE: 'WMS_V235_OFFLINE_QUEUE',
-      TANDEM: 'WMS_V235_TANDEM_PARTNER',
-      PROCESS_DATE: 'WMS_V235_PROCESS_DATE',
-      SELECTED_SL_DATE: 'WMS_V235_SELECTED_SL_DATE',
-      CUSTOM_ITEMS: 'WMS_V235_CUSTOM_ITEMS'
+      API_URL: 'WMS_V236_GH_API_URL',
+      USER: 'WMS_V236_CURRENT_USER',
+      OFFLINE_QUEUE: 'WMS_V236_OFFLINE_QUEUE',
+      TANDEM: 'WMS_V236_TANDEM_PARTNER',
+      PROCESS_DATE: 'WMS_V236_PROCESS_DATE',
+      SELECTED_SL_DATE: 'WMS_V236_SELECTED_SL_DATE',
+      CUSTOM_ITEMS: 'WMS_V236_CUSTOM_ITEMS'
     };
 
     function getBackendUrl() {
@@ -780,6 +826,13 @@
         return parseQtyNumber(line.qtyPick);
       }
       return parseQtyNumber(line.qtyTarget);
+    }
+
+    function getLineSupplierLabel(line) {
+      const sup = String((line && (line.supplier || line.vendor || line.namaSupplier)) || '').trim().toUpperCase();
+      if (sup) return sup;
+      const grp = String((line && line.group) || '').trim().toUpperCase();
+      return grp || 'UMUM';
     }
 
     function sanitizeAndFilterLines(rawLines) {
@@ -1045,10 +1098,15 @@
       const chosenSl = rawVal === 'ALL' ? 'ALL' : normalizeIsoDate(rawVal);
       localStorage.setItem(STORAGE_KEYS.SELECTED_SL_DATE, chosenSl);
       syncSlDropdownValues(chosenSl);
+      rebuildGroupZoneOptionsForSelectedSl();
+      populateEstimasiTabFilters();
       activeStoreIndex = 0;
       lastPromptedStoreSignature = '';
       showToast(chosenSl === 'ALL' ? 'Menampilkan SEMUA SL' : `SL disaring ke tanggal: ${formatIdDateSlash(chosenSl)}`);
-      renderPickingView(); renderKontainerForm(); refreshReportPreview();
+      renderPickingView();
+      renderKontainerForm();
+      refreshReportPreview();
+      if (activeTab === 'estimasi') renderEstimasiTabView();
     }
 
     function onProcessDateChanged() {
@@ -1169,6 +1227,7 @@
         btn.className = 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ' +
           (isCurrent ? 'bg-blue-600 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700');
       });
+      if (tabName === 'estimasi') renderEstimasiTabView();
       if (tabName === 'monitoring') renderMonitoringView();
       if (tabName === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
       if (tabName === 'btabk') renderBtaBkList();
@@ -1319,6 +1378,7 @@
           applyOfflineQueueOverlay();
           populateFilterDropdowns();
           renderPickingView();
+          if (activeTab === 'estimasi') renderEstimasiTabView();
           if (activeTab === 'monitoring') renderMonitoringView();
           if (activeTab === 'kontainer') { renderKontainerForm(); refreshReportPreview(); }
           if (activeTab === 'btabk') renderBtaBkList();
@@ -1326,6 +1386,54 @@
           flushOfflineQueue(false);
         })
         .catch(err => { hideLoading(); showToast('Gagal memuat data: ' + err.message, 'error'); });
+    }
+
+    function rebuildGroupZoneOptionsForSelectedSl() {
+      const scopedLines = getSlScopedLines();
+      const groupsSet = new Set();
+      const zonesSet = new Set();
+
+      scopedLines.forEach(l => {
+        if (l.group) groupsSet.add(String(l.group).trim().toUpperCase());
+        if (l.zona) zonesSet.add(String(l.zona).trim().toUpperCase());
+      });
+
+      const grpSel = document.getElementById('filterGroup');
+      const kGrpSel = document.getElementById('kontainerGroupSelect');
+      const prevGrp = (grpSel && grpSel.value) || (currentUser && currentUser.defaultGroup) || 'ALL';
+
+      [grpSel, kGrpSel].forEach(sel => {
+        if (!sel) return;
+        sel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
+        Array.from(groupsSet).sort().forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          sel.appendChild(opt);
+        });
+        sel.value = [...sel.options].some(o => o.value === prevGrp) ? prevGrp : 'ALL';
+      });
+
+      const znSel = document.getElementById('filterZone');
+      if (znSel) {
+        const prevZn = znSel.value || (currentUser && currentUser.defaultZone) || 'ALL';
+        znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
+        Array.from(zonesSet).sort().forEach(z => {
+          const opt = document.createElement('option');
+          opt.value = z;
+          opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z;
+          znSel.appendChild(opt);
+        });
+        znSel.value = [...znSel.options].some(o => o.value === prevZn) ? prevZn : 'ALL';
+
+        const enforcedZone = getEnforcedUserZone();
+        if (enforcedZone && [...znSel.options].some(o => o.value === enforcedZone)) {
+          znSel.value = enforcedZone;
+          znSel.disabled = true;
+        } else {
+          znSel.disabled = false;
+        }
+      }
     }
 
     function populateFilterDropdowns() {
@@ -1370,37 +1478,8 @@
         tandemSel.appendChild(opt);
       });
 
-      const allGroups = new Set(pickingData.groups || []);
-      (pickingData.lines || []).forEach(l => { if (l.group) allGroups.add(l.group); });
-      const grpSel = document.getElementById('filterGroup');
-      const kGrpSel = document.getElementById('kontainerGroupSelect');
-      const prevGrp = grpSel.value || currentUser.defaultGroup || 'ALL';
-      grpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
-      kGrpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
-      Array.from(allGroups).sort().forEach(g => {
-        const o1 = document.createElement('option'); o1.value = g; o1.textContent = g; grpSel.appendChild(o1);
-        const o2 = document.createElement('option'); o2.value = g; o2.textContent = g; kGrpSel.appendChild(o2);
-      });
-      if ([...grpSel.options].some(o => o.value === prevGrp)) grpSel.value = prevGrp;
-
-      const allZones = new Set(pickingData.zones || []);
-      (pickingData.lines || []).forEach(l => { if (l.zona) allZones.add(l.zona); });
-      const znSel = document.getElementById('filterZone');
-      const prevZn = znSel.value || currentUser.defaultZone || 'ALL';
-      znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
-      Array.from(allZones).sort().forEach(z => {
-        const opt = document.createElement('option');
-        opt.value = z; opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z;
-        znSel.appendChild(opt);
-      });
-      if ([...znSel.options].some(o => o.value === prevZn)) znSel.value = prevZn;
-            const enforcedZone = getEnforcedUserZone();
-      if (enforcedZone && [...znSel.options].some(o => o.value === enforcedZone)) {
-        znSel.value = enforcedZone;
-        znSel.disabled = true;
-      } else {
-        znSel.disabled = false;
-      }
+      rebuildGroupZoneOptionsForSelectedSl();
+      populateEstimasiTabFilters();
 
       const todayStr = getLocalTodayStr();
       if (!document.getElementById('perfStartDate').value) document.getElementById('perfStartDate').value = todayStr;
@@ -1414,6 +1493,12 @@
       return partner ? `${base} & ${partner}` : base;
     }
     function getSelectedProcessDate() { return document.getElementById('pickingProcessDateInput').value || getLocalTodayStr(); }
+
+    function getEnforcedUserZone() {
+      if (!currentUser || currentUser.role !== 'PICKER') return null;
+      const z = String(currentUser.defaultZone || 'ALL').trim().toUpperCase();
+      return z && z !== 'ALL' ? z : null;
+    }
 
     function matchesZone(itemZona, selectedZone) {
       const sel = String(selectedZone || 'ALL').toUpperCase();
@@ -1434,28 +1519,24 @@
 
     function getBaseFilteredLines() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const enforcedZone = getEnforcedUserZone();
+      const zn = enforcedZone || document.getElementById('filterZone').value;
       return getSlScopedLines().filter(item => {
         if (grp !== 'ALL' && item.group !== grp) return false;
         if (!matchesZone(item.zona, zn)) return false;
         return true;
       });
     }
-        function getEnforcedUserZone() {
-      if (!currentUser || currentUser.role !== 'PICKER') return null;
-      const z = String(currentUser.defaultZone || 'ALL').trim().toUpperCase();
-      return z && z !== 'ALL' ? z : null;
-    }
 
     function isCurrentGroupZoneLocked() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const zn = getEnforcedUserZone() || document.getElementById('filterZone').value;
       if (grp === 'ALL' || zn === 'ALL') return false;
       const rec = (pickingData.handoverMap || {})[`${grp}|${zn}`];
       return rec && String(rec.catatan || '').toUpperCase().startsWith('SELESAI');
     }
 
-        function onFilterChanged() {
+    function onFilterChanged() {
       const enforcedZone = getEnforcedUserZone();
       const znSel = document.getElementById('filterZone');
       if (enforcedZone && znSel && znSel.value !== enforcedZone) {
@@ -1546,7 +1627,7 @@
 
     function openCustomItemModal() {
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const zn = getEnforcedUserZone() || document.getElementById('filterZone').value;
       const selectedSl = getSelectedSlDate();
       const defaultSl = selectedSl === 'ALL' ? (normalizeIsoDate((pickingData.slMeta || {}).uploadDate) || getLocalTodayStr()) : selectedSl;
       ['customPluInput', 'customRakInput', 'customNameInput'].forEach(id => { document.getElementById(id).value = ''; });
@@ -1652,6 +1733,14 @@
       return null;
     }
 
+    function getTargetRowIndicesForLine(item) {
+      if (!item) return [];
+      if (Array.isArray(item.sourceRowIndices) && item.sourceRowIndices.length > 0) {
+        return item.sourceRowIndices;
+      }
+      return [item.rowIndex];
+    }
+
     function confirmRowAsDone(rowIndex, orderedRowIds) {
       if (isCurrentGroupZoneLocked() && currentUser.role === 'PICKER') {
         showToast('Group & Zona ini sudah dikunci selesai. Hubungi Officer/Admin.', 'warning'); return;
@@ -1660,7 +1749,8 @@
       const missed = findFirstMissedBefore(rowIndex, seqIds);
       const item = (pickingData.lines || []).find(l => l.rowIndex === rowIndex);
       if (!item) return;
-            const enforcedZone = getEnforcedUserZone();
+
+      const enforcedZone = getEnforcedUserZone();
       if (enforcedZone && !matchesZone(item.zona, enforcedZone)) {
         showToast(`Item ini zona ${item.zona}, sedangkan zona default Anda ${enforcedZone}.`, 'warning');
         return;
@@ -1688,9 +1778,12 @@
       }
 
       if (!item.isCustom) {
-        enqueueAndSyncUpdate({
-          rowIndex: item.rowIndex, group: item.group, qtyTarget: qtyPickVal, qtyPicked: qtyPickVal,
-          isConfirmed: true, picker: pickerLabel, reason: '', processDate: procDate, slDate
+        const srcRows = getTargetRowIndicesForLine(item);
+        srcRows.forEach(rIdx => {
+          enqueueAndSyncUpdate({
+            rowIndex: rIdx, group: item.group, qtyTarget: qtyPickVal, qtyPicked: qtyPickVal,
+            isConfirmed: true, picker: pickerLabel, reason: '', processDate: procDate, slDate
+          });
         });
       }
 
@@ -1964,11 +2057,13 @@
       }
       const item = (pickingData.lines || []).find(l => l.rowIndex === rowIndex);
       if (!item) return;
-            const enforcedZone = getEnforcedUserZone();
+
+      const enforcedZone = getEnforcedUserZone();
       if (enforcedZone && !matchesZone(item.zona, enforcedZone)) {
         showToast(`Item ini zona ${item.zona}, sedangkan zona default Anda ${enforcedZone}.`, 'warning');
         return;
       }
+
       const qPick = getEffectiveQtyPick(item);
       currentEditingLine = item;
       document.getElementById('modalItemBadge').textContent = `PLU: ${item.plu} • RAK: ${item.rak}`;
@@ -2011,30 +2106,42 @@
       currentEditingLine.reason = reason; currentEditingLine.completedDate = procDate;
       currentEditingLine.completedAt = new Date().toTimeString().slice(0, 5); currentEditingLine.slDate = slDate;
 
-      if (currentEditingLine.isCustom) saveCustomItems((pickingData.lines || []).filter(l => l.isCustom));
-      const payload = currentEditingLine.isCustom ? null : {
-        rowIndex: currentEditingLine.rowIndex, group: currentEditingLine.group,
-        qtyTarget: qPick, qtyPicked: actual,
-        isConfirmed: true, picker: pickerLabel, reason, processDate: procDate, slDate
-      };
+      const wasCustom = !!currentEditingLine.isCustom;
+      const srcRows = wasCustom ? [] : getTargetRowIndicesForLine(currentEditingLine);
+      const groupVal = currentEditingLine.group;
+      if (wasCustom) saveCustomItems((pickingData.lines || []).filter(l => l.isCustom));
+
       closePickModal();
       renderPickingView();
       scrollToRowOrNext(targetRowIndex, lastRenderedOrderIds);
-      if (payload) enqueueAndSyncUpdate(payload);
+      if (!wasCustom) {
+        srcRows.forEach(rIdx => {
+          enqueueAndSyncUpdate({
+            rowIndex: rIdx, group: groupVal,
+            qtyTarget: qPick, qtyPicked: actual,
+            isConfirmed: true, picker: pickerLabel, reason, processDate: procDate, slDate
+          });
+        });
+      }
       checkAutoSwitchStoreModal();
     }
 
     function unconfirmPickLine() {
       if (!currentEditingLine) return;
       const wasCustom = !!currentEditingLine.isCustom;
-      const rowIndex = currentEditingLine.rowIndex, group = currentEditingLine.group, qtyTarget = getEffectiveQtyPick(currentEditingLine), slDate = getLineSlDate(currentEditingLine);
+      const srcRows = wasCustom ? [] : getTargetRowIndicesForLine(currentEditingLine);
+      const group = currentEditingLine.group, qtyTarget = getEffectiveQtyPick(currentEditingLine), slDate = getLineSlDate(currentEditingLine);
       currentEditingLine.qtyPicked = 0; currentEditingLine.isConfirmed = false; currentEditingLine.picker = '';
       currentEditingLine.reason = ''; currentEditingLine.completedDate = ''; currentEditingLine.completedAt = '';
       lastPromptedStoreSignature = '';
       if (wasCustom) saveCustomItems((pickingData.lines || []).filter(l => l.isCustom));
       closePickModal();
       renderPickingView();
-      if (!wasCustom) enqueueAndSyncUpdate({ rowIndex, group, qtyTarget, qtyPicked: 0, isConfirmed: false, picker: '', reason: '', processDate: getSelectedProcessDate(), slDate });
+      if (!wasCustom) {
+        srcRows.forEach(rIdx => {
+          enqueueAndSyncUpdate({ rowIndex: rIdx, group, qtyTarget, qtyPicked: 0, isConfirmed: false, picker: '', reason: '', processDate: getSelectedProcessDate(), slDate });
+        });
+      }
     }
 
     function getOfflineQueue() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE) || '[]'); } catch (e) { return []; } }
@@ -2051,7 +2158,7 @@
 
     function applyOfflineQueueOverlay() {
       getOfflineQueue().forEach(upd => {
-        const line = (pickingData.lines || []).find(l => l.rowIndex === upd.rowIndex);
+        const line = (pickingData.lines || []).find(l => l.rowIndex === upd.rowIndex || (Array.isArray(l.sourceRowIndices) && l.sourceRowIndices.includes(upd.rowIndex)));
         if (line) {
           line.qtyPicked = upd.qtyPicked; line.isConfirmed = upd.isConfirmed;
           if (upd.picker) line.picker = upd.picker;
@@ -2092,10 +2199,133 @@
         .catch(() => { isSyncingQueue = false; if (showFeedback) showToast('Sinyal kurang stabil, antrean tetap aman.', 'warning'); });
     }
 
+    function getEstimasiEntryState(key) {
+      const srv = (pickingData.estimasiServerMap || {})[key];
+      const srvDone = typeof srv === 'object' && srv !== null ? Boolean(srv.done) : Boolean(srv);
+      const srvBy = typeof srv === 'object' && srv !== null ? String(srv.by || '').trim() : '';
+      const hasPending = pendingEstimasiChanges[key] !== undefined;
+      const isDone = hasPending ? Boolean(pendingEstimasiChanges[key]) : srvDone;
+
+      const curUserId = String((currentUser && currentUser.id) || '').trim().toUpperCase();
+      const isSupervisor = currentUser && ['WAREHOUSE_OFFICER', 'COW', 'WAREHOUSE_COORDINATOR', 'WAREHOUSE_ADMIN', 'ADMIN'].includes(currentUser.role);
+      const isOwnedByOther = Boolean(
+        srvDone &&
+        srvBy &&
+        curUserId &&
+        !srvBy.toUpperCase().startsWith(curUserId + ' ') &&
+        !isSupervisor
+      );
+
+      return { isDone, srvDone, srvBy, isOwnedByOther };
+    }
+
+    function populateEstimasiTabFilters() {
+      const scopedLines = getSlScopedLines();
+      const groupsSet = new Set();
+      const zonesSet = new Set();
+      const suppliersSet = new Set();
+
+      scopedLines.forEach(l => {
+        if (l.group) groupsSet.add(String(l.group).trim().toUpperCase());
+        if (l.zona) zonesSet.add(String(l.zona).trim().toUpperCase());
+        suppliersSet.add(getLineSupplierLabel(l));
+      });
+
+      const grpSel = document.getElementById('estimasiFilterGroup');
+      if (grpSel) {
+        const prevGrp = grpSel.value || 'ALL';
+        grpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
+        Array.from(groupsSet).sort().forEach(g => {
+          const opt = document.createElement('option'); opt.value = g; opt.textContent = g; grpSel.appendChild(opt);
+        });
+        grpSel.value = [...grpSel.options].some(o => o.value === prevGrp) ? prevGrp : 'ALL';
+      }
+
+      const znSel = document.getElementById('estimasiFilterZone');
+      if (znSel) {
+        const prevZn = znSel.value || 'ALL';
+        znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
+        Array.from(zonesSet).sort().forEach(z => {
+          const opt = document.createElement('option'); opt.value = z; opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z; znSel.appendChild(opt);
+        });
+        znSel.value = [...znSel.options].some(o => o.value === prevZn) ? prevZn : 'ALL';
+      }
+
+      const supSel = document.getElementById('estimasiFilterSupplier');
+      if (supSel) {
+        const prevSup = supSel.value || 'ALL';
+        supSel.innerHTML = '<option value="ALL">SEMUA SUPPLIER</option>';
+        Array.from(suppliersSet).sort().forEach(s => {
+          const opt = document.createElement('option'); opt.value = s; opt.textContent = s; supSel.appendChild(opt);
+        });
+        supSel.value = [...supSel.options].some(o => o.value === prevSup) ? prevSup : 'ALL';
+      }
+    }
+
+    function renderEstimasiTabView() {
+      populateEstimasiTabFilters();
+      const grp = (document.getElementById('estimasiFilterGroup') && document.getElementById('estimasiFilterGroup').value) || 'ALL';
+      const zn = (document.getElementById('estimasiFilterZone') && document.getElementById('estimasiFilterZone').value) || 'ALL';
+      const sup = (document.getElementById('estimasiFilterSupplier') && document.getElementById('estimasiFilterSupplier').value) || 'ALL';
+      const q = ((document.getElementById('estimasiSearchInput') && document.getElementById('estimasiSearchInput').value) || '').trim().toLowerCase();
+
+      const lines = getSlScopedLines().filter(item => {
+        if (grp !== 'ALL' && item.group !== grp) return false;
+        if (!matchesZone(item.zona, zn)) return false;
+        if (sup !== 'ALL' && getLineSupplierLabel(item) !== sup) return false;
+        return true;
+      });
+
+      document.getElementById('estimasiTabCaption').textContent =
+        `SL: ${formatIdDateSlash(getSelectedSlDate())} • Group: ${grp} • Zona: ${zn} • Supplier: ${sup}`;
+
+      const byPlu = {};
+      lines.forEach(l => {
+        const pluKey = String(l.plu || l.name || '').trim();
+        if (!pluKey) return;
+        if (!byPlu[pluKey]) byPlu[pluKey] = { plu: l.plu, name: l.name, rak: l.rak, supplier: getLineSupplierLabel(l), rows: [] };
+        byPlu[pluKey].rows.push(l);
+      });
+
+      const items = Object.values(byPlu).filter(it =>
+        !q || `${it.plu} ${it.name} ${it.rak} ${it.supplier}`.toLowerCase().includes(q)
+      );
+
+      let doneTotal = 0;
+      items.forEach(it => {
+        const key = `${grp}|${zn}|${it.plu}`;
+        if (getEstimasiEntryState(key).isDone) doneTotal++;
+      });
+      document.getElementById('estimasiTabProgressBadge').textContent = `${doneTotal} / ${items.length} Selesai`;
+
+      const container = document.getElementById('estimasiTabListContainer');
+      if (!container) return;
+      container.innerHTML = items.length === 0
+        ? '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Tidak ada item estimasi malam pada SL / filter ini.</div>'
+        : items.map(it => {
+            const key = `${grp}|${zn}|${it.plu}`;
+            const summary = formatCrtAndBox(it.rows);
+            const st = getEstimasiEntryState(key);
+            const lockBadge = st.isOwnedByOther
+              ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold">🔒 Sudah dikerjakan: ${st.srvBy}</span>`
+              : (st.srvBy ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-bold">Oleh: ${st.srvBy}</span>` : '');
+            return `
+              <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${st.isDone ? 'bg-indigo-50 border-indigo-300' : 'bg-white border-slate-200'} ${st.isOwnedByOther ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'} shadow-xs">
+                <div class="min-w-0">
+                  <div class="text-[10px] font-mono-code font-bold text-slate-400">${it.plu} • ${it.rak} • ${it.supplier} • Total: ${summary.totalPcs} PCS</div>
+                  <div class="text-xs font-extrabold text-slate-900 truncate">${it.name}</div>
+                  <div class="text-[11px] font-bold ${summary.hasConv ? 'text-indigo-700' : 'text-amber-700'} mt-0.5">CRT: ${summary.crtText} • BOX: ${summary.boxText}</div>
+                  ${lockBadge}
+                </div>
+                <input type="checkbox" ${st.isDone ? 'checked' : ''} ${st.isOwnedByOther ? 'disabled' : ''} onchange="toggleEstimasiCheck('${key}', '${it.plu}', '${String(it.name || '').replace(/'/g, '')}', this.checked); if (activeTab === 'estimasi') renderEstimasiTabView();" class="w-5 h-5 rounded text-indigo-600 shrink-0 disabled:opacity-50" />
+              </label>`;
+          }).join('');
+    }
+
     function openEstimasiMalamModal() {
       const lines = getBaseFilteredLines();
       const grp = document.getElementById('filterGroup').value;
-      const zn = document.getElementById('filterZone').value;
+      const zn = getEnforcedUserZone() || document.getElementById('filterZone').value;
       document.getElementById('estimasiFilterCaption').textContent = `SL: ${formatIdDateSlash(getSelectedSlDate())} • Group: ${grp} • Zona: ${zn} • CRT = Qty ÷ C2 (OH Kolom I)`;
       const byPlu = {};
       lines.forEach(l => {
@@ -2111,42 +2341,75 @@
         : items.map(it => {
             const key = `${grp}|${zn}|${it.plu}`;
             const summary = formatCrtAndBox(it.rows);
-            const isDone = pendingEstimasiChanges[key] !== undefined ? pendingEstimasiChanges[key] : !!(pickingData.estimasiServerMap || {})[key];
+            const st = getEstimasiEntryState(key);
             return `
-              <label class="flex items-center justify-between gap-2 p-3 rounded-xl border ${isDone ? 'bg-indigo-50 border-indigo-300' : 'bg-white border-slate-200'} cursor-pointer">
+              <label class="flex items-center justify-between gap-2 p-3 rounded-xl border ${st.isDone ? 'bg-indigo-50 border-indigo-300' : 'bg-white border-slate-200'} ${st.isOwnedByOther ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'}">
                 <div class="min-w-0">
                   <div class="text-[10px] font-mono-code font-bold text-slate-400">${it.plu} • ${it.rak} • Total: ${summary.totalPcs} PCS</div>
                   <div class="text-xs font-extrabold text-slate-800 truncate">${it.name}</div>
                   <div class="text-[11px] font-bold ${summary.hasConv ? 'text-indigo-700' : 'text-amber-700'} mt-0.5">CRT: ${summary.crtText} • BOX: ${summary.boxText}</div>
+                  ${st.isOwnedByOther ? `<div class="text-[10px] font-extrabold text-amber-800 mt-0.5">🔒 Dikunci oleh: ${st.srvBy}</div>` : ''}
                 </div>
-                <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleEstimasiCheck('${key}', '${it.plu}', '${String(it.name || '').replace(/'/g, '')}', this.checked)" class="w-5 h-5 rounded text-indigo-600 shrink-0" />
+                <input type="checkbox" ${st.isDone ? 'checked' : ''} ${st.isOwnedByOther ? 'disabled' : ''} onchange="toggleEstimasiCheck('${key}', '${it.plu}', '${String(it.name || '').replace(/'/g, '')}', this.checked)" class="w-5 h-5 rounded text-indigo-600 shrink-0 disabled:opacity-50" />
               </label>`;
           }).join('');
       document.getElementById('estimasiMalamModal').classList.remove('hidden');
     }
 
-    function resetPendingEstimasiChanges() { pendingEstimasiChanges = {}; openEstimasiMalamModal(); showToast('Perubahan ceklis lokal direset'); }
+    function resetPendingEstimasiChanges() {
+      pendingEstimasiChanges = {};
+      if (activeTab === 'estimasi') renderEstimasiTabView();
+      else if (!document.getElementById('estimasiMalamModal').classList.contains('hidden')) openEstimasiMalamModal();
+      showToast('Perubahan ceklis lokal direset');
+    }
     function closeEstimasiMalamModal() { document.getElementById('estimasiMalamModal').classList.add('hidden'); }
+
     function toggleEstimasiCheck(key, plu, name, checked) {
+      const st = getEstimasiEntryState(key);
+      if (st.isOwnedByOther) {
+        showToast(`Item ini sudah dikerjakan oleh ${st.srvBy}.`, 'warning');
+        return;
+      }
       pendingEstimasiChanges[key] = checked;
       window._estimasiMeta = window._estimasiMeta || {};
       window._estimasiMeta[key] = { plu, name };
     }
 
     function syncEstimasiMalamToServer() {
-      const grp = document.getElementById('filterGroup').value, zn = document.getElementById('filterZone').value, procDate = getSelectedProcessDate();
-      const entries = Object.keys(pendingEstimasiChanges).map(key => {
+      const procDate = getSelectedProcessDate();
+      const workerLabel = `${currentUser.id} - ${currentUser.name}`;
+      const entries = [];
+
+      Object.keys(pendingEstimasiChanges).forEach(key => {
+        const st = getEstimasiEntryState(key);
+        if (st.isOwnedByOther) return;
+        const parts = key.split('|');
         const meta = (window._estimasiMeta || {})[key] || {};
-        return { key, group: grp, zone: zn, plu: meta.plu || key.split('|')[2] || '', name: meta.name || '', isDone: pendingEstimasiChanges[key], processDate: procDate, petugas: `${currentUser.id} - ${currentUser.name}` };
+        entries.push({
+          key,
+          group: parts[0] || 'ALL',
+          zone: parts[1] || 'ALL',
+          plu: meta.plu || parts[2] || '',
+          name: meta.name || '',
+          isDone: Boolean(pendingEstimasiChanges[key]),
+          processDate: procDate,
+          petugas: workerLabel
+        });
       });
-      if (entries.length === 0) { showToast('Tidak ada perubahan ceklis Estimasi Malam.', 'warning'); return; }
+
+      if (entries.length === 0) { showToast('Tidak ada perubahan ceklis Estimasi Malam yang dapat disimpan.', 'warning'); return; }
       showLoading('Menyimpan Estimasi Malam...', 'Sinkronisasi ke ESTIMASI_MALAM_LOG');
       callBackend('saveEstimasiStatusUpdates', { entries }, 'POST')
         .then(res => {
           hideLoading();
           if (res && res.success) {
-            entries.forEach(e => { pickingData.estimasiServerMap[e.key] = e.isDone; });
-            pendingEstimasiChanges = {}; closeEstimasiMalamModal();
+            pickingData.estimasiServerMap = pickingData.estimasiServerMap || {};
+            entries.forEach(e => {
+              pickingData.estimasiServerMap[e.key] = { done: e.isDone, by: e.isDone ? workerLabel : '' };
+            });
+            pendingEstimasiChanges = {};
+            closeEstimasiMalamModal();
+            if (activeTab === 'estimasi') renderEstimasiTabView();
             showToast(`Estimasi Malam tersimpan (${res.count} item)`);
           }
         })
@@ -2589,7 +2852,12 @@
       line.completedAt = line.completedAt || new Date().toTimeString().slice(0, 5); line.slDate = slDate;
 
       if (line.isCustom) saveCustomItems((pickingData.lines || []).filter(l => l.isCustom));
-      else enqueueAndSyncUpdate({ rowIndex: line.rowIndex, group: line.group, qtyTarget: qPick, qtyPicked: actual, isConfirmed: true, picker: pickerOwner, reason, btaRecordedBy: recorderLabel, processDate: procDate, slDate });
+      else {
+        const srcRows = getTargetRowIndicesForLine(line);
+        srcRows.forEach(rIdx => {
+          enqueueAndSyncUpdate({ rowIndex: rIdx, group: line.group, qtyTarget: qPick, qtyPicked: actual, isConfirmed: true, picker: pickerOwner, reason, btaRecordedBy: recorderLabel, processDate: procDate, slDate });
+        });
+      }
 
       closeBtaManualModal(); renderBtaBkList(); renderPickingView();
       if (activeTab === 'performa') renderPerformaView();
@@ -2679,6 +2947,7 @@
             pickingData.slMeta.uploadDate = newSl;
             localStorage.setItem(STORAGE_KEYS.SELECTED_SL_DATE, newSl);
             populateFilterDropdowns(); renderPickingView(); renderKontainerForm(); refreshReportPreview();
+            if (activeTab === 'estimasi') renderEstimasiTabView();
             showToast(`Tanggal SL diperbarui ke ${formatIdDateSlash(newSl)}`);
           }
         })
@@ -2717,7 +2986,7 @@
     }
 
     function loadAdminMasterData() {
-      if (!currentUser || !MASTER_DB_ROLES.includes(currentUser.role)) { showToast('Master DATABASE hanya dapat diakses oleh Officer.', 'warning'); return; }
+      if (!currentUser || !MASTER_DB_ROLES.includes(currentUser.role)) { showToast('Master DATABASE hanya dapat diakses oleh Officer/Admin.', 'warning'); return; }
       showLoading('Memuat Master DATABASE...', 'Membaca sheet DATABASE');
       callBackend('getAdminMasterData', {}, 'GET')
         .then(res => { hideLoading(); adminMasterData = res || adminMasterData; renderAdminDbItems(); })
