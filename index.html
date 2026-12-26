@@ -2228,6 +2228,60 @@
       scopedLines.forEach(l => {
         if (l.group) groupsSet.add(String(l.group).trim().toUpperCase());
         if (l.zona) zonesSet.add(String(l.zona).trim().toUpperCase());
+        const supName = getLineSupplierLabel(l);
+        if (supName) suppliersSet.add(supName);
+      });
+
+      const grpSel = document.getElementById('estimasiFilterGroup');
+      if (grpSel) {
+        const prevGrp = grpSel.value || 'ALL';
+        grpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
+        Array.from(groupsSet).sort().forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          grpSel.appendChild(opt);
+        });
+        grpSel.value = [...grpSel.options].some(o => o.value === prevGrp) ? prevGrp : 'ALL';
+      }
+
+      const znSel = document.getElementById('estimasiFilterZone');
+      if (znSel) {
+        const enforcedZone = getEnforcedUserZone();
+        const prevZn = enforcedZone || znSel.value || 'ALL';
+        znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
+        Array.from(zonesSet).sort().forEach(z => {
+          const opt = document.createElement('option');
+          opt.value = z;
+          opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z;
+          znSel.appendChild(opt);
+        });
+        znSel.value = [...znSel.options].some(o => o.value === prevZn) ? prevZn : 'ALL';
+        if (enforcedZone && [...znSel.options].some(o => o.value === enforcedZone)) {
+          znSel.value = enforcedZone;
+          znSel.disabled = true;
+        } else {
+          znSel.disabled = false;
+        }
+      }
+
+      const supSel = document.getElementById('estimasiFilterSupplier');
+      if (supSel) {
+        const prevSup = supSel.value || 'ALL';
+        supSel.innerHTML = '<option value="ALL">SEMUA SUPPLIER</option>';
+        Array.from(suppliersSet).sort().forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          supSel.appendChild(opt);
+        });
+        supSel.value = [...supSel.options].some(o => o.value === prevSup) ? prevSup : 'ALL';
+      }
+    }
+
+      scopedLines.forEach(l => {
+        if (l.group) groupsSet.add(String(l.group).trim().toUpperCase());
+        if (l.zona) zonesSet.add(String(l.zona).trim().toUpperCase());
         suppliersSet.add(getLineSupplierLabel(l));
       });
 
