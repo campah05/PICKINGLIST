@@ -829,10 +829,10 @@
     }
 
     function getLineSupplierLabel(line) {
-      const sup = String((line && (line.supplier || line.vendor || line.namaSupplier)) || '').trim().toUpperCase();
-      if (sup) return sup;
-      const grp = String((line && line.group) || '').trim().toUpperCase();
-      return grp || 'UMUM';
+      if (!line) return '';
+      return String(
+        line.supplier || line.namaSupplier || line.supplierName || line.vendor || line.namaVendor || ''
+      ).trim().toUpperCase();
     }
 
     function sanitizeAndFilterLines(rawLines) {
@@ -1659,7 +1659,7 @@
 
       const newLine = {
         rowIndex: Date.now(), noUrut: minUrut - 1, noUrutToko: 'A',
-        group, storeCode, zona, rak, plu, name,
+        group, storeCode, zona, rak, plu, name, supplier: '',
         qtyTarget: qtyPickVal, qty_pick: qtyPickVal, qtyPick: qtyPickVal, qtyPicked: 0,
         qtyPerBox: c2Val, c1: c1Val, c2: c2Val,
         isConfirmed: false, picker: '', reason: '', completedDate: '', completedAt: '',
@@ -2237,10 +2237,7 @@
         const prevGrp = grpSel.value || 'ALL';
         grpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
         Array.from(groupsSet).sort().forEach(g => {
-          const opt = document.createElement('option');
-          opt.value = g;
-          opt.textContent = g;
-          grpSel.appendChild(opt);
+          const opt = document.createElement('option'); opt.value = g; opt.textContent = g; grpSel.appendChild(opt);
         });
         grpSel.value = [...grpSel.options].some(o => o.value === prevGrp) ? prevGrp : 'ALL';
       }
@@ -2251,10 +2248,7 @@
         const prevZn = enforcedZone || znSel.value || 'ALL';
         znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
         Array.from(zonesSet).sort().forEach(z => {
-          const opt = document.createElement('option');
-          opt.value = z;
-          opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z;
-          znSel.appendChild(opt);
+          const opt = document.createElement('option'); opt.value = z; opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z; znSel.appendChild(opt);
         });
         znSel.value = [...znSel.options].some(o => o.value === prevZn) ? prevZn : 'ALL';
         if (enforcedZone && [...znSel.options].some(o => o.value === enforcedZone)) {
@@ -2263,46 +2257,6 @@
         } else {
           znSel.disabled = false;
         }
-      }
-
-      const supSel = document.getElementById('estimasiFilterSupplier');
-      if (supSel) {
-        const prevSup = supSel.value || 'ALL';
-        supSel.innerHTML = '<option value="ALL">SEMUA SUPPLIER</option>';
-        Array.from(suppliersSet).sort().forEach(s => {
-          const opt = document.createElement('option');
-          opt.value = s;
-          opt.textContent = s;
-          supSel.appendChild(opt);
-        });
-        supSel.value = [...supSel.options].some(o => o.value === prevSup) ? prevSup : 'ALL';
-      }
-    }
-
-      scopedLines.forEach(l => {
-        if (l.group) groupsSet.add(String(l.group).trim().toUpperCase());
-        if (l.zona) zonesSet.add(String(l.zona).trim().toUpperCase());
-        suppliersSet.add(getLineSupplierLabel(l));
-      });
-
-      const grpSel = document.getElementById('estimasiFilterGroup');
-      if (grpSel) {
-        const prevGrp = grpSel.value || 'ALL';
-        grpSel.innerHTML = '<option value="ALL">SEMUA GROUP</option>';
-        Array.from(groupsSet).sort().forEach(g => {
-          const opt = document.createElement('option'); opt.value = g; opt.textContent = g; grpSel.appendChild(opt);
-        });
-        grpSel.value = [...grpSel.options].some(o => o.value === prevGrp) ? prevGrp : 'ALL';
-      }
-
-      const znSel = document.getElementById('estimasiFilterZone');
-      if (znSel) {
-        const prevZn = znSel.value || 'ALL';
-        znSel.innerHTML = '<option value="ALL">SEMUA ZONA</option>';
-        Array.from(zonesSet).sort().forEach(z => {
-          const opt = document.createElement('option'); opt.value = z; opt.textContent = z === 'R' ? 'R (Gabungan R1+R2)' : z; znSel.appendChild(opt);
-        });
-        znSel.value = [...znSel.options].some(o => o.value === prevZn) ? prevZn : 'ALL';
       }
 
       const supSel = document.getElementById('estimasiFilterSupplier');
@@ -2360,13 +2314,14 @@
             const key = `${grp}|${zn}|${it.plu}`;
             const summary = formatCrtAndBox(it.rows);
             const st = getEstimasiEntryState(key);
+            const supBadge = it.supplier ? ` • ${it.supplier}` : '';
             const lockBadge = st.isOwnedByOther
               ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold">🔒 Sudah dikerjakan: ${st.srvBy}</span>`
               : (st.srvBy ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-bold">Oleh: ${st.srvBy}</span>` : '');
             return `
               <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${st.isDone ? 'bg-indigo-50 border-indigo-300' : 'bg-white border-slate-200'} ${st.isOwnedByOther ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'} shadow-xs">
                 <div class="min-w-0">
-                  <div class="text-[10px] font-mono-code font-bold text-slate-400">${it.plu} • ${it.rak} • ${it.supplier} • Total: ${summary.totalPcs} PCS</div>
+                  <div class="text-[10px] font-mono-code font-bold text-slate-400">${it.plu} • ${it.rak}${supBadge} • Total: ${summary.totalPcs} PCS</div>
                   <div class="text-xs font-extrabold text-slate-900 truncate">${it.name}</div>
                   <div class="text-[11px] font-bold ${summary.hasConv ? 'text-indigo-700' : 'text-amber-700'} mt-0.5">CRT: ${summary.crtText} • BOX: ${summary.boxText}</div>
                   ${lockBadge}
